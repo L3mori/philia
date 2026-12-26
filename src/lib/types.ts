@@ -7,9 +7,11 @@ export type MentorId =
   | "beauvoir"
   | "camus";
 export type Mood = "serene" | "overwhelmed" | "revision" | "tired" | "motivated";
-export type TabId = "today" | "studies" | "focus" | "journal" | "mentor";
+export type TabId = "today" | "messages" | "emails" | "agenda";
 export type Urgency = "urgent" | "important" | "later";
 export type LlmProvider = "gemini" | "groq";
+export type TaskPriority = "high" | "medium" | "low";
+export type AgentMode = "gateway" | "local";
 
 export interface Priority {
   id: string;
@@ -58,12 +60,45 @@ export interface JournalRecord {
   reflections: string[];
 }
 
+export interface Task {
+  id: string;
+  title: string;
+  done: boolean;
+  priority?: TaskPriority;
+  due?: string;
+}
+
+export type AgentAction =
+  | { type: "add_task"; title: string; priority?: TaskPriority; due?: string }
+  | { type: "complete_task"; id?: string; titleMatch?: string }
+  | { type: "delete_task"; id?: string; titleMatch?: string }
+  | { type: "draft_email"; to?: string; subject: string; body: string }
+  | {
+      type: "daily_plan";
+      title: string;
+      blocks: Array<{ time: string; label: string; note?: string }>;
+    };
+
 export interface ChatMessage {
   id: string;
   role: "user" | "mentor";
   text: string;
   at: string;
   mentorId?: MentorId;
+  actions?: AgentAction[];
+}
+
+export interface AgentClientContext {
+  name?: string;
+  tasks: Task[];
+  events: CalendarEvent[];
+  now: string;
+  timezone: string;
+}
+
+export interface AgentRequestMessage {
+  role: "user" | "mentor";
+  text: string;
 }
 
 export interface FocusStats {
@@ -111,6 +146,7 @@ export interface AppState {
   mood: Mood | null;
   moodDate: string;
   prioritiesByDate: Record<string, Priority[]>;
+  tasks: Task[];
   events: CalendarEvent[];
   courses: Course[];
   flashcards: Flashcard[];
@@ -118,6 +154,7 @@ export interface AppState {
   focus: FocusStats;
   journals: JournalRecord[];
   chat: ChatMessage[];
+  chats: Record<MentorId, ChatMessage[]>;
   llm: LlmSettings;
   installHintSeen: boolean;
   calendarFeedUrl: string;

@@ -1,3 +1,4 @@
+import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
 import { DEFAULT_STATE, loadState, saveState } from "./storage";
 import type { AppState } from "./types";
@@ -62,6 +63,7 @@ export function resetStore(): void {
   memory = {
     ...DEFAULT_STATE,
     focus: { ...DEFAULT_STATE.focus, date: todayKey() },
+    chats: emptyChats(),
   };
   saveState(memory);
   emit();

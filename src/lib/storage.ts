@@ -1,5 +1,6 @@
+import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
-import type { AppState, MentorId } from "./types";
+import type { AppState, ChatMessage, MentorId, Task } from "./types";
 
 export const STORAGE_KEY = "philia-v1";
 
@@ -12,6 +13,7 @@ export const DEFAULT_STATE: AppState = {
   mood: null,
   moodDate: "",
   prioritiesByDate: {},
+  tasks: [],
   events: [],
   courses: [],
   flashcards: [],
@@ -24,6 +26,7 @@ export const DEFAULT_STATE: AppState = {
   },
   journals: [],
   chat: [],
+  chats: emptyChats(),
   llm: { provider: "", apiKey: "" },
   installHintSeen: false,
   calendarFeedUrl: "",
@@ -38,11 +41,47 @@ const MENTORS: MentorId[] = [
   "camus",
 ];
 
+function migrateTasks(parsed: Partial<AppState>): Task[] {
+  if (Array.isArray(parsed.tasks) && parsed.tasks.length > 0) {
+    return parsed.tasks
+      .filter((task) => task && typeof task.title === "string")
+      .map((task) => ({
+        id: task.id || `task_${Math.random().toString(36).slice(2, 8)}`,
+        title: task.title,
+        done: Boolean(task.done),
+        priority: task.priority,
+        due: task.due,
+      }));
+  }
+  const today = todayKey();
+  const priorities = parsed.prioritiesByDate?.[today] ?? [];
+  return priorities.map((item) => ({
+    id: item.id,
+    title: item.text,
+    done: item.done,
+  }));
+}
+
+function migrateChats(parsed: Partial<AppState>, mentorId: MentorId): AppState["chats"] {
+  const chats = emptyChats();
+  const incoming = parsed.chats;
+  if (incoming && typeof incoming === "object") {
+    for (const id of MENTORS) {
+      const thread = incoming[id];
+      if (Array.isArray(thread)) chats[id] = thread as ChatMessage[];
+    }
+  }
+  if (Array.isArray(parsed.chat) && parsed.chat.length > 0 && chats[mentorId].length === 0) {
+    chats[mentorId] = parsed.chat;
+  }
+  return chats;
+}
+
 export function loadState(): AppState {
   if (typeof window === "undefined") return DEFAULT_STATE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE, focus: { ...DEFAULT_STATE.focus, date: todayKey() } };
+    if (!raw) return { ...DEFAULT_STATE, focus: { ...DEFAULT_STATE.focus, date: todayKey() }, chats: emptyChats() };
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const mentorId = MENTORS.includes(parsed.mentorId as MentorId)
       ? (parsed.mentorId as MentorId)
@@ -54,12 +93,14 @@ export function loadState(): AppState {
       llm: { ...DEFAULT_STATE.llm, ...parsed.llm },
       focus: { ...DEFAULT_STATE.focus, ...parsed.focus },
       prioritiesByDate: parsed.prioritiesByDate ?? {},
+      tasks: migrateTasks(parsed),
       events: parsed.events ?? [],
       courses: parsed.courses ?? [],
       flashcards: parsed.flashcards ?? [],
       quizScores: parsed.quizScores ?? [],
       journals: parsed.journals ?? [],
       chat: parsed.chat ?? [],
+      chats: migrateChats(parsed, mentorId),
     };
   } catch {
     return DEFAULT_STATE;
