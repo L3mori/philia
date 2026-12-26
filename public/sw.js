@@ -1,5 +1,5 @@
-const CACHE = "philia-v2";
-const BASE_PATH = "/philia";
+const CACHE = "philia-v3";
+const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "") || "";
 const PRECACHE = [
   `${BASE_PATH}/`,
   `${BASE_PATH}/manifest.webmanifest`,

@@ -4,12 +4,11 @@ import { useMemo, useRef, useState } from "react";
 import { usePhilia } from "@/context/PhiliaContext";
 import { daysUntil, formatLongDate, formatShortDate, greetingForHour, todayKey, uid } from "@/lib/dates";
 import { moodLabel, t } from "@/lib/i18n";
-import { downloadIcs, parseIcs } from "@/lib/ics";
+import { downloadIcs, mergeEvents, parseIcs } from "@/lib/ics";
 import { dailyReflection, MENTORS, pickLine, pickQuote } from "@/lib/mentors";
-import { askOptionalLlm } from "@/lib/llm";
-import { triageText } from "@/lib/triage";
-import type { CalendarEvent, Mood, Priority, TriageItem } from "@/lib/types";
-import { Card, GhostButton, GoldButton, PrimaryButton, QuoteText, SectionTitle } from "../ui";
+import type { CalendarEvent, Mood, Priority } from "@/lib/types";
+import { EmailTriagePanel } from "../EmailTriagePanel";
+import { Card, GhostButton, PrimaryButton, QuoteText, SectionTitle } from "../ui";
 
 const MOODS: Mood[] = ["serene", "overwhelmed", "revision", "tired", "motivated"];
 
@@ -21,7 +20,13 @@ function countdownLabel(date: string, lang: "fr" | "en"): string {
   return t(lang, "countdownIn", { n });
 }
 
-export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
+export function TodayTab({
+  onToast,
+  onConnectCalendar,
+}: {
+  onToast: (msg: string) => void;
+  onConnectCalendar: () => void;
+}) {
   const { state, setState, patch } = usePhilia();
   const lang = state.lang;
   const today = todayKey();
@@ -33,8 +38,6 @@ export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
   const [eventDate, setEventDate] = useState(today);
   const [eventTime, setEventTime] = useState("09:00");
   const [eventKind, setEventKind] = useState<CalendarEvent["kind"]>("event");
-  const [triageRaw, setTriageRaw] = useState("");
-  const [triageItems, setTriageItems] = useState<TriageItem[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const openCount = priorities.filter((p) => !p.done).length;
@@ -83,33 +86,6 @@ export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
     const [item] = next.splice(index, 1);
     next.splice(target, 0, item);
     setPriorities(next);
-  }
-
-  async function runTriage() {
-    if (!triageRaw.trim()) return;
-    const local = triageText(triageRaw, lang);
-    setTriageItems(local);
-    const live = await askOptionalLlm({
-      settings: state.llm,
-      mentorId: state.mentorId,
-      lang,
-      name: state.name,
-      userText: triageRaw,
-      purpose: "triage",
-    });
-    if (live) {
-      setTriageItems([
-        {
-          id: uid("tri"),
-          text: live,
-          urgency: local[0]?.urgency ?? "important",
-          dates: local.flatMap((item) => item.dates).slice(0, 6),
-          actions: local.flatMap((item) => item.actions).slice(0, 6),
-        },
-      ]);
-    } else if (state.llm.apiKey) {
-      onToast(t(lang, "llmFallback"));
-    }
   }
 
   return (
@@ -241,6 +217,16 @@ export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
         </ul>
       </Card>
 
+      <Card className={upcoming.length === 0 ? "bg-[var(--gold-soft)]" : ""}>
+        <SectionTitle>{t(lang, "connectCalendar")}</SectionTitle>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          {upcoming.length === 0 ? t(lang, "connectCalendarEmpty") : t(lang, "connectCalendarLead")}
+        </p>
+        <PrimaryButton className="mt-3 w-full" onClick={onConnectCalendar}>
+          {t(lang, "connectCalendarCta")}
+        </PrimaryButton>
+      </Card>
+
       <Card>
         <SectionTitle>{t(lang, "agenda")}</SectionTitle>
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -315,7 +301,7 @@ export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
               if (!file) return;
               const text = await file.text();
               const imported = parseIcs(text);
-              setState((prev) => ({ ...prev, events: [...prev.events, ...imported] }));
+              setState((prev) => ({ ...prev, events: mergeEvents(prev.events, imported) }));
               onToast(t(lang, "imported", { n: imported.length }));
               e.target.value = "";
             }}
@@ -353,51 +339,7 @@ export function TodayTab({ onToast }: { onToast: (msg: string) => void }) {
         </ul>
       </Card>
 
-      <Card>
-        <SectionTitle>{t(lang, "triage")}</SectionTitle>
-        <p className="mt-2 text-sm text-muted">{t(lang, "triageHint")}</p>
-        <textarea
-          className="field mt-3"
-          value={triageRaw}
-          onChange={(e) => setTriageRaw(e.target.value)}
-          placeholder={t(lang, "triagePlaceholder")}
-        />
-        <GoldButton className="mt-3 w-full" onClick={() => void runTriage()}>
-          {t(lang, "triageRun")}
-        </GoldButton>
-        <div className="mt-3 space-y-3">
-          {triageItems.map((item) => (
-            <div key={item.id} className="rounded-2xl border border-[var(--line)] p-3">
-              <p className="gold-label text-xs font-semibold uppercase tracking-wide">
-                {item.urgency === "urgent"
-                  ? t(lang, "urgent")
-                  : item.urgency === "important"
-                    ? t(lang, "important")
-                    : t(lang, "later")}
-              </p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{item.text}</p>
-              {item.dates.length > 0 && (
-                <p className="mt-2 text-sm text-muted">
-                  {t(lang, "detectedDates")} : {item.dates.join(", ")}
-                </p>
-              )}
-              {item.actions.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-sm">
-                  {item.actions.map((action) => (
-                    <li key={action}>{action}</li>
-                  ))}
-                </ul>
-              )}
-              <GhostButton
-                className="mt-3 w-full"
-                onClick={() => addPriority(item.actions[0] || item.text.slice(0, 80))}
-              >
-                {t(lang, "addToPriorities")}
-              </GhostButton>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <EmailTriagePanel onToast={onToast} onAddPriority={addPriority} />
     </div>
   );
 }

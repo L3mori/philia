@@ -141,6 +141,66 @@ const dict = {
     done: "Terminé",
     of: "sur",
     cardOf: "Carte {n} / {total}",
+    connectCalendar: "Connecter ton agenda",
+    connectCalendarTitle: "Connecter ton agenda",
+    connectCalendarLead:
+      "Relie le calendrier de ton iPhone à Philia, sans compte payant. Importe un fichier, colle un lien d'abonnement, ou renvoie les événements de Philia vers Calendrier.",
+    connectCalendarEmpty:
+      "Ton agenda est encore vide. Connecte iCloud, Google, Outlook ou l'université pour voir tes cours et tes échéances ici.",
+    connectCalendarCta: "Connecter ton agenda",
+    providerApple: "Apple Calendrier",
+    providerGoogle: "Google Calendar",
+    providerOutlook: "Outlook",
+    providerUni: "Université",
+    appleSteps:
+      "1. Ouvre Calendrier sur l'iPhone.\n2. Touche Calendriers, puis le ⓘ du calendrier.\n3. Active Calendrier public et copie le lien, ou partage / exporte le calendrier en fichier .ics.\n4. Reviens ici : colle le lien, ou importe le fichier depuis Fichiers.",
+    googleSteps:
+      "1. Sur l'iPhone, ouvre calendar.google.com dans Safari.\n2. Paramètres → le calendrier → Intégrer l'agenda.\n3. Copie l'adresse secrète au format iCal.\n4. Colle ce lien ici, ou télécharge le .ics et importe-le.",
+    outlookSteps:
+      "1. Ouvre outlook.live.com ou Outlook.\n2. Paramètres → Calendrier → Calendriers partagés.\n3. Publie le calendrier et copie le lien ICS.\n4. Colle le lien ici, ou importe le fichier .ics depuis Mail ou Fichiers.",
+    uniSteps:
+      "1. Ouvre l'ENT, ADE ou Hyperplanning de ton université.\n2. Cherche Exporter, S'abonner ou Agenda ICS.\n3. Copie le lien webcal:// ou https://, ou télécharge le .ics.\n4. Colle le lien ou importe le fichier. Sur iPhone, le fichier arrive souvent dans Fichiers.",
+    importIcsCta: "Importer un fichier .ics",
+    subscribeUrl: "Lien d'abonnement calendrier",
+    subscribePlaceholder: "https://… ou webcal://…",
+    syncCalendar: "Synchroniser",
+    syncing: "Synchronisation…",
+    syncCors:
+      "Le navigateur bloque ce lien. Télécharge le fichier .ics en un geste, puis importe-le ici.",
+    syncInvalid: "Ce lien d'agenda n'est pas valide.",
+    lastSync: "Dernière synchro :",
+    exportAllIcs: "Exporter vers Apple / Google (.ics)",
+    emailTriage: "Triage Emails",
+    emailTriageHint:
+      "Colle un ou plusieurs emails, ou importe un fichier .eml. Philia les range avec calme, sans rien envoyer.",
+    emailPaste: "Colle ici tes emails…",
+    emailUpload: "Importer un .eml ou .txt",
+    emailRun: "Trier les emails",
+    emailRunning: "Tri en cours…",
+    tipGmail: "Gmail",
+    tipAppleMail: "Apple Mail",
+    tipOutlook: "Outlook",
+    tipGmailBody:
+      "Dans Gmail, ouvre le message, touche les trois points, puis Imprimer ou Partager. Copie le texte et colle-le ici.",
+    tipAppleMailBody:
+      "Dans Mail, ouvre le message, touche Répondre puis sélectionne tout, ou Partager → Copier. Tu peux aussi enregistrer le message et l'importer en .eml.",
+    tipOutlookBody:
+      "Dans Outlook, ouvre l'email, touche les trois points, puis Copier ou Partager. Colle le texte ici.",
+    modeEve: "Eve (Vercel)",
+    modeLocal: "Mode local (hors-ligne)",
+    catUrgent: "Urgent / Action requise",
+    catStudies: "Études / Admin",
+    catPersonal: "Personnel / À lire",
+    catNoise: "Bruit / À archiver",
+    addToAgenda: "Ajouter à l'agenda",
+    copyReply: "Copier la réponse suggérée",
+    copied: "Réponse copiée.",
+    copyFailed: "Impossible de copier pour le moment.",
+    deadline: "Échéance",
+    nextStep: "Prochaine étape",
+    noEmail: "Colle un email ou importe un fichier d'abord.",
+    emailUntitled: "Email sans objet",
+    addedToAgenda: "Ajouté à ton agenda.",
   },
   en: {
     appName: "Philia",
@@ -282,6 +342,66 @@ const dict = {
     done: "Done",
     of: "of",
     cardOf: "Card {n} / {total}",
+    connectCalendar: "Connect your calendar",
+    connectCalendarTitle: "Connect your calendar",
+    connectCalendarLead:
+      "Bring your iPhone calendar into Philia, with no paid account. Import a file, paste a subscription link, or send Philia events back to Calendar.",
+    connectCalendarEmpty:
+      "Your agenda is still empty. Connect iCloud, Google, Outlook, or your university to see classes and deadlines here.",
+    connectCalendarCta: "Connect your calendar",
+    providerApple: "Apple Calendar",
+    providerGoogle: "Google Calendar",
+    providerOutlook: "Outlook",
+    providerUni: "University",
+    appleSteps:
+      "1. Open Calendar on iPhone.\n2. Tap Calendars, then the ⓘ next to the calendar.\n3. Turn on Public Calendar and copy the link, or share / export the calendar as an .ics file.\n4. Come back here: paste the link, or import the file from Files.",
+    googleSteps:
+      "1. On iPhone, open calendar.google.com in Safari.\n2. Settings → the calendar → Integrate calendar.\n3. Copy the secret iCal address.\n4. Paste that link here, or download the .ics and import it.",
+    outlookSteps:
+      "1. Open outlook.live.com or Outlook.\n2. Settings → Calendar → Shared calendars.\n3. Publish the calendar and copy the ICS link.\n4. Paste the link here, or import the .ics file from Mail or Files.",
+    uniSteps:
+      "1. Open your university ENT, ADE, or Hyperplanning.\n2. Look for Export, Subscribe, or ICS calendar.\n3. Copy the webcal:// or https:// link, or download the .ics.\n4. Paste the link or import the file. On iPhone, the file often lands in Files.",
+    importIcsCta: "Import an .ics file",
+    subscribeUrl: "Calendar subscription link",
+    subscribePlaceholder: "https://… or webcal://…",
+    syncCalendar: "Sync",
+    syncing: "Syncing…",
+    syncCors:
+      "The browser blocked this link. Download the .ics file in one tap, then import it here.",
+    syncInvalid: "This calendar link is not valid.",
+    lastSync: "Last sync:",
+    exportAllIcs: "Export to Apple / Google (.ics)",
+    emailTriage: "Email Triage",
+    emailTriageHint:
+      "Paste one or more emails, or import an .eml file. Philia sorts them calmly, and sends nothing.",
+    emailPaste: "Paste your emails here…",
+    emailUpload: "Import an .eml or .txt",
+    emailRun: "Sort emails",
+    emailRunning: "Sorting…",
+    tipGmail: "Gmail",
+    tipAppleMail: "Apple Mail",
+    tipOutlook: "Outlook",
+    tipGmailBody:
+      "In Gmail, open the message, tap the three dots, then Print or Share. Copy the text and paste it here.",
+    tipAppleMailBody:
+      "In Mail, open the message, tap Reply and select all, or Share → Copy. You can also save the message and import it as .eml.",
+    tipOutlookBody:
+      "In Outlook, open the email, tap the three dots, then Copy or Share. Paste the text here.",
+    modeEve: "Eve (Vercel)",
+    modeLocal: "Local mode (offline)",
+    catUrgent: "Urgent / Action needed",
+    catStudies: "Studies / Admin",
+    catPersonal: "Personal / To read",
+    catNoise: "Noise / Archive",
+    addToAgenda: "Add to calendar",
+    copyReply: "Copy suggested reply",
+    copied: "Reply copied.",
+    copyFailed: "Could not copy just now.",
+    deadline: "Deadline",
+    nextStep: "Next step",
+    noEmail: "Paste an email or import a file first.",
+    emailUntitled: "Untitled email",
+    addedToAgenda: "Added to your calendar.",
   },
 } as const;
 

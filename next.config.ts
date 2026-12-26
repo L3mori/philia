@@ -1,10 +1,21 @@
 import type { NextConfig } from "next";
+import { withEve } from "eve/next";
+
+const isGithubPages = process.env.GITHUB_PAGES === "true";
+const basePath = isGithubPages ? "/philia" : "";
 
 const nextConfig: NextConfig = {
-  output: "export",
-  basePath: "/philia",
-  trailingSlash: true,
-  images: { unoptimized: true },
+  ...(isGithubPages
+    ? {
+        output: "export" as const,
+        basePath,
+        trailingSlash: true,
+        images: { unoptimized: true },
+      }
+    : {}),
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -15,4 +26,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default isGithubPages ? nextConfig : withEve(nextConfig);
