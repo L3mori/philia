@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
+import { GoogleProvider } from "@/context/GoogleContext";
 import { PhiliaProvider } from "@/context/PhiliaContext";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { withBasePath } from "@/lib/base-path";
@@ -97,8 +98,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <PhiliaProvider>
-          <ServiceWorkerRegister />
-          {children}
+          <GoogleProvider>
+            <ServiceWorkerRegister />
+            {children}
+          </GoogleProvider>
         </PhiliaProvider>
       </body>
     </html>

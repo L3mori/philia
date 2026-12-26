@@ -1,4 +1,4 @@
-const CACHE = "philia-v3";
+const CACHE = "philia-v4";
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "") || "";
 const PRECACHE = [
   `${BASE_PATH}/`,
@@ -26,6 +26,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.pathname.includes("/api/")) return;
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetched = fetch(request)
