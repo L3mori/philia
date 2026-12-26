@@ -31,7 +31,7 @@ GITHUB_PAGES=true npm run build
 
 The static files are written to `out/`. Pushes to `main` deploy automatically through GitHub Actions.
 
-On Vercel, the email triage agent uses Eve and the AI Gateway. The deployment authenticates with the project's OIDC token, so no extra model API key is required when AI Gateway is enabled. Optional keys: `AI_GATEWAY_API_KEY`.
+On Vercel, the email triage agent uses Eve and the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, the deployment can still authenticate with the project's OIDC token.
 
 ## Install on iPhone
 
