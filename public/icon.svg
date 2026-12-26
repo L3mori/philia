@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Philia">
+  <rect width="512" height="512" fill="#F4EBDD"/>
+  <circle cx="256" cy="256" r="188" fill="none" stroke="#C4A35A" stroke-width="10"/>
+  <path d="M118 318c42-18 78-18 138 8 60-26 96-26 138-8v28c-42-16-78-16-138 10-60-26-96-26-138-10z" fill="#E8D7B0" stroke="#B8924A" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M256 326V168" stroke="#B8924A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M256 210c-28-38-62-52-92-48 18 28 48 46 92 48z" fill="#7A8F6A"/>
+  <path d="M256 198c30-42 68-54 98-46-20 30-52 48-98 46z" fill="#8FA37A"/>
+  <path d="M256 248c-22-28-50-38-74-34 14 22 38 36 74 34z" fill="#6E8460"/>
+  <circle cx="318" cy="168" r="10" fill="#C4A35A"/>
+  <circle cx="338" cy="188" r="8" fill="#C4A35A"/>
+</svg>
