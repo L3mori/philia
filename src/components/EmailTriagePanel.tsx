@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { usePhilia } from "@/context/PhiliaContext";
 import { withBasePath } from "@/lib/base-path";
 import { uid } from "@/lib/dates";
-import { enhanceTriageWithUserLlm, localEmailTriage } from "@/lib/email-triage";
+import { enhanceTriageWithUserLlm, localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
 import { t } from "@/lib/i18n";
 import type { EmailCategory, EmailTriageResult, TriageMode } from "@/lib/types";
 import { Card, GhostButton, GoldButton, SectionTitle } from "./ui";
@@ -122,6 +122,16 @@ export function EmailTriagePanel({
           {t(lang, tip === "gmail" ? "tipGmailBody" : tip === "apple" ? "tipAppleMailBody" : "tipOutlookBody")}
         </p>
       )}
+      <GhostButton
+        className="mt-3 w-full"
+        onClick={() => {
+          setRaw(sampleTriageMailbox(lang));
+          setResults([]);
+          setMode(null);
+        }}
+      >
+        {t(lang, "emailLoadTest")}
+      </GhostButton>
       <textarea
         className="field mt-3"
         value={raw}

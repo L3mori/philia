@@ -10,6 +10,71 @@ import type {
   SuggestedCalendarEvent,
 } from "./types";
 
+const SAMPLE_TRIAGE_MAILBOX: Record<Lang, string> = {
+  fr: `From: Scolarité Université <scolarite@univ-exemple.fr>
+To: zeliamulot@gmail.com
+Subject: Rappel — partiel de droit constitutionnel le 8 janvier
+Date: 26 décembre 2026
+
+Bonjour Zélia,
+
+Petit rappel : le partiel de droit constitutionnel a lieu le jeudi 8 janvier 2027 à 9h00, amphi B.
+Merci de déposer votre fiche de lecture sur Moodle avant le 5 janvier 2027 à 23h59.
+
+Cordialement,
+Service de la scolarité
+
+From: Léa Martin <lea.martin@example.com>
+To: zeliamulot@gmail.com
+Subject: Café demain ?
+Date: 26 décembre 2026
+
+Coucou Zélia,
+Tu es libre demain vers 16h pour un café près de la BU ? J'ai besoin de souffler un peu avant les révisions.
+Léa
+
+From: Campus Weekly <news@campusweekly.example>
+To: zeliamulot@gmail.com
+Subject: Les bons plans de janvier + 20 % sur les agendas
+Date: 26 décembre 2026
+
+Cette semaine : soldes d'hiver, playlists d'étude et notre sélection de cafés ouverts tard.
+Voir dans le navigateur | Se désinscrire`,
+  en: `From: University Registry <registry@univ-example.edu>
+To: zeliamulot@gmail.com
+Subject: Reminder — constitutional law exam on 8 January
+Date: 26 December 2026
+
+Hello Zélia,
+
+A quick reminder: the constitutional law exam is on Thursday 8 January 2027 at 9:00, hall B.
+Please upload your reading sheet to Moodle before 5 January 2027 at 23:59.
+
+Best regards,
+Student Registry
+
+From: Lea Martin <lea.martin@example.com>
+To: zeliamulot@gmail.com
+Subject: Coffee tomorrow?
+Date: 26 December 2026
+
+Hi Zélia,
+Are you free tomorrow around 4pm for a coffee near the library? I need a short break before revision week.
+Lea
+
+From: Campus Weekly <news@campusweekly.example>
+To: zeliamulot@gmail.com
+Subject: January campus deals + 20% off planners
+Date: 26 December 2026
+
+This week: winter sales, study playlists, and our list of cafes open late.
+View in browser | Unsubscribe`,
+};
+
+export function sampleTriageMailbox(lang: Lang): string {
+  return SAMPLE_TRIAGE_MAILBOX[lang];
+}
+
 const STUDIES = [
   "université",
   "universite",
