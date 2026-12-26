@@ -1,12 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { withBasePath } from "@/lib/base-path";
 import { uid } from "@/lib/dates";
 import { enhanceTriageWithUserLlm, localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
+import { formatGmailMailbox } from "@/lib/google-client";
 import { t } from "@/lib/i18n";
 import type { EmailCategory, EmailTriageResult, TriageMode } from "@/lib/types";
+import { GoogleConnectCard } from "./GoogleConnectCard";
+import { ManualOptions } from "./ManualOptions";
 import { Card, GhostButton, GoldButton, SectionTitle } from "./ui";
 
 function categoryLabel(lang: "fr" | "en", category: EmailCategory): string {
@@ -24,6 +28,7 @@ export function EmailTriagePanel({
   onAddPriority: (text: string) => void;
 }) {
   const { state, setState } = usePhilia();
+  const google = useGoogle();
   const lang = state.lang;
   const fileRef = useRef<HTMLInputElement>(null);
   const [raw, setRaw] = useState("");
@@ -32,15 +37,15 @@ export function EmailTriagePanel({
   const [results, setResults] = useState<EmailTriageResult[]>([]);
   const [tip, setTip] = useState<"gmail" | "apple" | "outlook" | null>(null);
 
-  async function runLocal(): Promise<EmailTriageResult[]> {
+  async function runLocal(mailbox: string): Promise<EmailTriageResult[]> {
     const local = localEmailTriage({
-      raw,
+      raw: mailbox,
       lang,
       mentorId: state.mentorId,
       name: state.name,
     });
     const enhanced = await enhanceTriageWithUserLlm({
-      raw,
+      raw: mailbox,
       lang,
       mentorId: state.mentorId,
       name: state.name,
@@ -50,8 +55,8 @@ export function EmailTriagePanel({
     return enhanced ?? local;
   }
 
-  async function runTriage() {
-    if (!raw.trim()) {
+  async function runTriage(mailbox = raw) {
+    if (!mailbox.trim()) {
       onToast(t(lang, "noEmail"));
       return;
     }
@@ -61,7 +66,7 @@ export function EmailTriagePanel({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          raw,
+          raw: mailbox,
           lang,
           mentorId: state.mentorId,
           name: state.name,
@@ -83,10 +88,29 @@ export function EmailTriagePanel({
     } catch {
       // Static hosting or a network error: stay on-device.
     }
-    const local = await runLocal();
+    const local = await runLocal(mailbox);
     setResults(local);
     setMode("local");
     setBusy(false);
+  }
+
+  async function triageLatestGmail() {
+    setBusy(true);
+    const inbox = await google.loadGmail();
+    if (!inbox.ok) {
+      setBusy(false);
+      onToast(t(lang, "gmailFetchFailed"));
+      return;
+    }
+    if (inbox.emails.length === 0) {
+      setBusy(false);
+      onToast(t(lang, "noGmailMessages"));
+      return;
+    }
+    const mailbox = formatGmailMailbox(inbox.emails);
+    setRaw(mailbox);
+    setBusy(false);
+    await runTriage(mailbox);
   }
 
   return (
@@ -99,47 +123,57 @@ export function EmailTriagePanel({
           </span>
         )}
       </div>
-      <p className="mt-2 text-sm text-muted">{t(lang, "emailTriageHint")}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {(
-          [
-            ["gmail", "tipGmail"],
-            ["apple", "tipAppleMail"],
-            ["outlook", "tipOutlook"],
-          ] as const
-        ).map(([id, key]) => (
-          <button
-            key={id}
-            className={`chip text-sm ${tip === id ? "chip-active" : ""}`}
-            onClick={() => setTip(tip === id ? null : id)}
-          >
-            {t(lang, key)}
-          </button>
-        ))}
+      <p className="mt-2 text-sm text-muted">{t(lang, "googleConnectLead")}</p>
+      <div className="mt-3">
+        <GoogleConnectCard lang={lang} onToast={onToast} compact />
       </div>
-      {tip && (
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          {t(lang, tip === "gmail" ? "tipGmailBody" : tip === "apple" ? "tipAppleMailBody" : "tipOutlookBody")}
-        </p>
+      {google.status.connected && (
+        <GoldButton className="mt-3 w-full" disabled={busy} onClick={() => void triageLatestGmail()}>
+          {busy ? t(lang, "triageLatestRunning") : t(lang, "triageLatestEmails")}
+        </GoldButton>
       )}
-      <GhostButton
-        className="mt-3 w-full"
-        onClick={() => {
-          setRaw(sampleTriageMailbox(lang));
-          setResults([]);
-          setMode(null);
-        }}
-      >
-        {t(lang, "emailLoadTest")}
-      </GhostButton>
-      <textarea
-        className="field mt-3"
-        value={raw}
-        onChange={(e) => setRaw(e.target.value)}
-        placeholder={t(lang, "emailPaste")}
-      />
-      <div className="mt-3 flex gap-2">
-        <GhostButton className="flex-1" onClick={() => fileRef.current?.click()}>
+
+      <ManualOptions title={t(lang, "moreManualOptions")}>
+        <p className="text-sm text-muted">{t(lang, "emailTriageHint")}</p>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["gmail", "tipGmail"],
+              ["apple", "tipAppleMail"],
+              ["outlook", "tipOutlook"],
+            ] as const
+          ).map(([id, key]) => (
+            <button
+              key={id}
+              className={`chip text-sm ${tip === id ? "chip-active" : ""}`}
+              onClick={() => setTip(tip === id ? null : id)}
+            >
+              {t(lang, key)}
+            </button>
+          ))}
+        </div>
+        {tip && (
+          <p className="text-sm leading-relaxed text-muted">
+            {t(lang, tip === "gmail" ? "tipGmailBody" : tip === "apple" ? "tipAppleMailBody" : "tipOutlookBody")}
+          </p>
+        )}
+        <GhostButton
+          className="w-full"
+          onClick={() => {
+            setRaw(sampleTriageMailbox(lang));
+            setResults([]);
+            setMode(null);
+          }}
+        >
+          {t(lang, "emailLoadTest")}
+        </GhostButton>
+        <textarea
+          className="field"
+          value={raw}
+          onChange={(e) => setRaw(e.target.value)}
+          placeholder={t(lang, "emailPaste")}
+        />
+        <GhostButton className="w-full" onClick={() => fileRef.current?.click()}>
           {t(lang, "emailUpload")}
         </GhostButton>
         <input
@@ -155,10 +189,11 @@ export function EmailTriagePanel({
             e.target.value = "";
           }}
         />
-      </div>
-      <GoldButton className="mt-3 w-full" disabled={busy} onClick={() => void runTriage()}>
-        {busy ? t(lang, "emailRunning") : t(lang, "emailRun")}
-      </GoldButton>
+        <GoldButton className="w-full" disabled={busy} onClick={() => void runTriage()}>
+          {busy ? t(lang, "emailRunning") : t(lang, "emailRun")}
+        </GoldButton>
+      </ManualOptions>
+
       <div className="mt-3 space-y-3">
         {results.map((item) => (
           <div key={item.id} className="rounded-2xl border border-[var(--line)] p-3">

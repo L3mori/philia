@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { t } from "@/lib/i18n";
 import { MENTORS } from "@/lib/mentors";
@@ -18,6 +19,7 @@ import { TodayTab } from "./tabs/TodayTab";
 
 export function PhiliaApp() {
   const { ready, state, patch } = usePhilia();
+  const { refreshStatus, syncCalendar } = useGoogle();
   const [tab, setTab] = useState<TabId>("today");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -41,6 +43,34 @@ export function PhiliaApp() {
     const id = window.setTimeout(() => setToast(""), 3200);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams(window.location.search);
+    const googleState = params.get("google");
+    if (!googleState) return;
+    const lang = state.lang;
+    params.delete("google");
+    const next = `${window.location.pathname}${params.toString() ? `?${params}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", next);
+    const message =
+      googleState === "connected"
+        ? t(lang, "googleConnectedToast")
+        : googleState === "denied"
+          ? t(lang, "googleConnectDenied")
+          : googleState === "unconfigured"
+            ? t(lang, "googleSetupHint")
+            : t(lang, "googleConnectError");
+    const timer = window.setTimeout(() => {
+      setToast(message);
+      if (googleState === "connected") {
+        void refreshStatus().then((status) => {
+          if (status.connected) void syncCalendar();
+        });
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [ready, state.lang, refreshStatus, syncCalendar]);
 
   if (!ready) {
     return (
@@ -87,6 +117,7 @@ export function PhiliaApp() {
             setSettingsOpen(false);
             setCalendarOpen(true);
           }}
+          onToast={setToast}
         />
       )}
 

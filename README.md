@@ -15,7 +15,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Production build
 
-Vercel uses the default Next.js build, including `/api/email-triage` and `/api/calendar-sync`:
+Vercel uses the default Next.js build, including `/api/email-triage`, `/api/calendar-sync`, and Google OAuth routes:
 
 ```bash
 npm run build
@@ -32,6 +32,8 @@ GITHUB_PAGES=true npm run build
 The static files are written to `out/`. Pushes to `main` deploy automatically through GitHub Actions.
 
 On Vercel, the email triage agent uses Eve and the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, the deployment can still authenticate with the project's OIDC token.
+
+Live Gmail and Google Calendar connection uses Google OAuth 2.0. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the Vercel project. Optional: `AUTH_SECRET` for cookie encryption; if it is unset, Philia derives the key from `GOOGLE_CLIENT_SECRET`. Authorized redirect URI: `https://philia-vert.vercel.app/api/auth/google/callback`. The GitHub Pages static export cannot run these server routes; use [https://philia-vert.vercel.app](https://philia-vert.vercel.app) for Google sign-in.
 
 ## Install on iPhone
 

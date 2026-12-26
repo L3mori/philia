@@ -5,16 +5,19 @@ import { usePhilia } from "@/context/PhiliaContext";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { Lang, LlmProvider, MentorId, ThemePref } from "@/lib/types";
+import { GoogleConnectCard } from "./GoogleConnectCard";
 import { GhostButton, PrimaryButton } from "./ui";
 
 export function SettingsSheet({
   onClose,
   onInstall,
   onConnectCalendar,
+  onToast,
 }: {
   onClose: () => void;
   onInstall: () => void;
   onConnectCalendar: () => void;
+  onToast: (msg: string) => void;
 }) {
   const { state, patch, reset } = usePhilia();
   const lang = state.lang;
@@ -107,9 +110,15 @@ export function SettingsSheet({
           />
         </div>
 
-        <GhostButton className="mb-3 w-full" onClick={onConnectCalendar}>
-          {t(lang, "connectCalendar")}
-        </GhostButton>
+        <div className="card mb-4 p-4">
+          <p className="serif text-xl">{t(lang, "connectGoogle")}</p>
+          <div className="mt-3">
+            <GoogleConnectCard lang={lang} onToast={onToast} />
+          </div>
+          <GhostButton className="mt-3 w-full" onClick={onConnectCalendar}>
+            {t(lang, "moreManualOptions")}
+          </GhostButton>
+        </div>
         <GhostButton className="mb-3 w-full" onClick={onInstall}>
           {t(lang, "installIphone")}
         </GhostButton>

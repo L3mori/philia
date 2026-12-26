@@ -271,3 +271,18 @@ textarea.field {
   transform: rotateY(180deg);
   background: var(--gold-soft);
 }
+
+.manual-options {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 4px 12px 12px;
+  background: var(--bg);
+}
+
+.manual-options summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}

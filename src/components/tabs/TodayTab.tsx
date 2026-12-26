@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { daysUntil, formatLongDate, formatShortDate, greetingForHour, todayKey, uid } from "@/lib/dates";
 import { moodLabel, t } from "@/lib/i18n";
@@ -8,7 +9,9 @@ import { downloadIcs, mergeEvents, parseIcs } from "@/lib/ics";
 import { dailyReflection, MENTORS, pickLine, pickQuote } from "@/lib/mentors";
 import type { CalendarEvent, Mood, Priority } from "@/lib/types";
 import { EmailTriagePanel } from "../EmailTriagePanel";
-import { Card, GhostButton, PrimaryButton, QuoteText, SectionTitle } from "../ui";
+import { GoogleConnectCard } from "../GoogleConnectCard";
+import { ManualOptions } from "../ManualOptions";
+import { Card, GhostButton, GoldButton, PrimaryButton, QuoteText, SectionTitle } from "../ui";
 
 const MOODS: Mood[] = ["serene", "overwhelmed", "revision", "tired", "motivated"];
 
@@ -28,6 +31,7 @@ export function TodayTab({
   onConnectCalendar: () => void;
 }) {
   const { state, setState, patch } = usePhilia();
+  const { ready: googleReady, status: googleStatus, syncCalendar } = useGoogle();
   const lang = state.lang;
   const today = todayKey();
   const priorities = state.prioritiesByDate[today] ?? [];
@@ -39,6 +43,12 @@ export function TodayTab({
   const [eventTime, setEventTime] = useState("09:00");
   const [eventKind, setEventKind] = useState<CalendarEvent["kind"]>("event");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [syncingGoogle, setSyncingGoogle] = useState(false);
+
+  useEffect(() => {
+    if (!googleReady || !googleStatus.connected) return;
+    void syncCalendar();
+  }, [googleReady, googleStatus.connected, syncCalendar]);
 
   const openCount = priorities.filter((p) => !p.done).length;
   const quote = useMemo(
@@ -218,13 +228,27 @@ export function TodayTab({
       </Card>
 
       <Card className={upcoming.length === 0 ? "bg-[var(--gold-soft)]" : ""}>
-        <SectionTitle>{t(lang, "connectCalendar")}</SectionTitle>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          {upcoming.length === 0 ? t(lang, "connectCalendarEmpty") : t(lang, "connectCalendarLead")}
-        </p>
-        <PrimaryButton className="mt-3 w-full" onClick={onConnectCalendar}>
-          {t(lang, "connectCalendarCta")}
-        </PrimaryButton>
+        <SectionTitle>{t(lang, "connectGoogle")}</SectionTitle>
+        <div className="mt-3">
+          <GoogleConnectCard lang={lang} onToast={onToast} />
+        </div>
+        {googleStatus.connected && (
+          <GoldButton
+            className="mt-3 w-full"
+            disabled={syncingGoogle}
+            onClick={async () => {
+              setSyncingGoogle(true);
+              const result = await syncCalendar();
+              setSyncingGoogle(false);
+              onToast(result.ok ? t(lang, "imported", { n: result.count }) : t(lang, "calendarSyncFailed"));
+            }}
+          >
+            {syncingGoogle ? t(lang, "syncing") : t(lang, "googleSyncCalendar")}
+          </GoldButton>
+        )}
+        <GhostButton className="mt-3 w-full" onClick={onConnectCalendar}>
+          {t(lang, "moreManualOptions")}
+        </GhostButton>
       </Card>
 
       <Card>
@@ -287,8 +311,8 @@ export function TodayTab({
         >
           {t(lang, "add")}
         </PrimaryButton>
-        <div className="mt-3 flex gap-2">
-          <GhostButton className="flex-1" onClick={() => fileRef.current?.click()}>
+        <ManualOptions title={t(lang, "moreManualOptions")}>
+          <GhostButton className="w-full" onClick={() => fileRef.current?.click()}>
             {t(lang, "importIcs")}
           </GhostButton>
           <input
@@ -306,7 +330,7 @@ export function TodayTab({
               e.target.value = "";
             }}
           />
-        </div>
+        </ManualOptions>
         <ul className="mt-4 space-y-2">
           {upcoming.length === 0 && <p className="text-sm text-muted">{t(lang, "noEvents")}</p>}
           {upcoming.map((event) => (
