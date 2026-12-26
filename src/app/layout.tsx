@@ -20,7 +20,13 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://l3mori.github.io/philia/"),
+  metadataBase: new URL(
+    process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : process.env.GITHUB_PAGES === "true"
+        ? "https://l3mori.github.io/philia/"
+        : "http://localhost:3000",
+  ),
   title: "Philia",
   description:
     "Compagnon de pensée et de quotidien — un cadeau philosophique pour organiser ses journées, ses études et ses soirées.",

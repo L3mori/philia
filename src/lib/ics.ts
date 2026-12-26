@@ -126,16 +126,82 @@ export function eventToIcs(event: CalendarEvent): string {
     .join("\r\n");
 }
 
-export function downloadIcs(event: CalendarEvent): void {
-  const blob = new Blob([eventToIcs(event)], {
+function triggerDownload(filename: string, contents: string): void {
+  const blob = new Blob([contents], {
     type: "text/calendar;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${event.title.replace(/[^\w\-]+/g, "_").slice(0, 40) || "evenement"}.ics`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+export function downloadIcs(event: CalendarEvent): void {
+  triggerDownload(
+    `${event.title.replace(/[^\w\-]+/g, "_").slice(0, 40) || "evenement"}.ics`,
+    eventToIcs(event),
+  );
+}
+
+export function calendarToIcs(events: CalendarEvent[]): string {
+  const stamp = toIcsStamp(new Date());
+  const blocks = events.map((event) => {
+    const start = combineDateTime(event.date, event.time || "09:00");
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const summary = event.title.replace(/\n/g, " ");
+    const description = (event.notes || "").replace(/\n/g, "\\n");
+    return [
+      "BEGIN:VEVENT",
+      `UID:${event.id}@philia.app`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${toIcsStamp(start)}`,
+      `DTEND:${toIcsStamp(end)}`,
+      `SUMMARY:${summary}`,
+      description ? `DESCRIPTION:${description}` : "",
+      "END:VEVENT",
+    ]
+      .filter(Boolean)
+      .join("\r\n");
+  });
+
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Philia//FR",
+    "CALSCALE:GREGORIAN",
+    ...blocks,
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+export function downloadCalendar(events: CalendarEvent[]): void {
+  triggerDownload("philia-agenda.ics", calendarToIcs(events));
+}
+
+export function mergeEvents(existing: CalendarEvent[], incoming: CalendarEvent[]): CalendarEvent[] {
+  const seen = new Set(existing.map((event) => `${event.title}|${event.date}|${event.time}`));
+  const next = [...existing];
+  for (const event of incoming) {
+    const key = `${event.title}|${event.date}|${event.time}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    next.push(event);
+  }
+  return next;
+}
+
+export function normalizeCalendarUrl(url: string): string {
+  const trimmed = url.trim();
+  if (trimmed.toLowerCase().startsWith("webcal://")) {
+    return `https://${trimmed.slice("webcal://".length)}`;
+  }
+  if (trimmed.toLowerCase().startsWith("webcals://")) {
+    return `https://${trimmed.slice("webcals://".length)}`;
+  }
+  return trimmed;
 }

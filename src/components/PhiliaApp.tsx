@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n";
 import { MENTORS } from "@/lib/mentors";
 import type { TabId } from "@/lib/types";
 import { BottomNav } from "./BottomNav";
+import { CalendarConnectSheet } from "./CalendarConnectSheet";
 import { InstallModal } from "./InstallModal";
 import { Onboarding } from "./Onboarding";
 import { SettingsSheet } from "./SettingsSheet";
@@ -19,6 +20,7 @@ export function PhiliaApp() {
   const { ready, state, patch } = usePhilia();
   const [tab, setTab] = useState<TabId>("today");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [installForced, setInstallForced] = useState(false);
   const [installDismissed, setInstallDismissed] = useState(false);
   const [toast, setToast] = useState("");
@@ -64,7 +66,9 @@ export function PhiliaApp() {
         </button>
       </header>
 
-      {tab === "today" && <TodayTab onToast={setToast} />}
+      {tab === "today" && (
+        <TodayTab onToast={setToast} onConnectCalendar={() => setCalendarOpen(true)} />
+      )}
       {tab === "studies" && <StudiesTab />}
       {tab === "focus" && <FocusTab onToast={setToast} />}
       {tab === "journal" && <JournalTab onToast={setToast} />}
@@ -79,7 +83,15 @@ export function PhiliaApp() {
             setSettingsOpen(false);
             setInstallForced(true);
           }}
+          onConnectCalendar={() => {
+            setSettingsOpen(false);
+            setCalendarOpen(true);
+          }}
         />
+      )}
+
+      {calendarOpen && (
+        <CalendarConnectSheet onClose={() => setCalendarOpen(false)} onToast={setToast} />
       )}
 
       {installOpen && (

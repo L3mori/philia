@@ -11,17 +11,27 @@ npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000/philia/](http://localhost:3000/philia/).
+Then open [http://localhost:3000](http://localhost:3000).
 
 ## Production build
 
-The app is exported as a static site for GitHub Pages:
+Vercel uses the default Next.js build, including `/api/email-triage` and `/api/calendar-sync`:
 
 ```bash
 npm run build
 ```
 
+This also builds the Eve email-triage agent. For local production, run `npm run build` then `npm start`.
+
+GitHub Pages uses a static export:
+
+```bash
+GITHUB_PAGES=true npm run build
+```
+
 The static files are written to `out/`. Pushes to `main` deploy automatically through GitHub Actions.
+
+On Vercel, the email triage agent uses Eve and the AI Gateway. The deployment authenticates with the project's OIDC token, so no extra model API key is required when AI Gateway is enabled. Optional keys: `AI_GATEWAY_API_KEY`.
 
 ## Install on iPhone
 

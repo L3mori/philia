@@ -10,9 +10,11 @@ import { GhostButton, PrimaryButton } from "./ui";
 export function SettingsSheet({
   onClose,
   onInstall,
+  onConnectCalendar,
 }: {
   onClose: () => void;
   onInstall: () => void;
+  onConnectCalendar: () => void;
 }) {
   const { state, patch, reset } = usePhilia();
   const lang = state.lang;
@@ -105,6 +107,9 @@ export function SettingsSheet({
           />
         </div>
 
+        <GhostButton className="mb-3 w-full" onClick={onConnectCalendar}>
+          {t(lang, "connectCalendar")}
+        </GhostButton>
         <GhostButton className="mb-3 w-full" onClick={onInstall}>
           {t(lang, "installIphone")}
         </GhostButton>

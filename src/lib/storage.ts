@@ -26,6 +26,8 @@ export const DEFAULT_STATE: AppState = {
   chat: [],
   llm: { provider: "", apiKey: "" },
   installHintSeen: false,
+  calendarFeedUrl: "",
+  calendarLastSync: "",
 };
 
 const MENTORS: MentorId[] = [

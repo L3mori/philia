@@ -78,6 +78,30 @@ export interface LlmSettings {
   apiKey: string;
 }
 
+export type EmailCategory = "urgent" | "studies" | "personal" | "noise";
+export type TriageMode = "eve" | "local";
+
+export interface SuggestedCalendarEvent {
+  title: string;
+  date: string;
+  time: string;
+  notes: string;
+  kind: CalendarEvent["kind"];
+}
+
+export interface EmailTriageResult {
+  id: string;
+  from: string;
+  subject: string;
+  category: EmailCategory;
+  summary: string;
+  deadline: string;
+  nextStep: string;
+  suggestedReply: string;
+  suggestedEvent: SuggestedCalendarEvent | null;
+  maxim: string;
+}
+
 export interface AppState {
   onboarded: boolean;
   name: string;
@@ -96,6 +120,8 @@ export interface AppState {
   chat: ChatMessage[];
   llm: LlmSettings;
   installHintSeen: boolean;
+  calendarFeedUrl: string;
+  calendarLastSync: string;
 }
 
 export interface TriageItem {
