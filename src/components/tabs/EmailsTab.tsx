@@ -66,11 +66,15 @@ export function EmailsTab({
   }, [googleConnected, loadGmail]);
 
   async function runLocal(mailbox: string): Promise<EmailTriageResult[]> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+    const now = new Date().toISOString();
     const local = localEmailTriage({
       raw: mailbox,
       lang,
       mentorId: state.mentorId,
       name: state.name,
+      now,
+      timezone,
     });
     const enhanced = await enhanceTriageWithUserLlm({
       raw: mailbox,
@@ -79,6 +83,8 @@ export function EmailsTab({
       name: state.name,
       settings: state.llm,
       current: local,
+      now,
+      timezone,
     });
     return enhanced ?? local;
   }
@@ -89,11 +95,15 @@ export function EmailsTab({
       return;
     }
     setBusy(true);
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+    const now = new Date().toISOString();
     const localNow = localEmailTriage({
       raw: mailbox,
       lang,
       mentorId: state.mentorId,
       name: state.name,
+      now,
+      timezone,
     });
     setResults(localNow);
     setMode("local");
@@ -111,6 +121,8 @@ export function EmailsTab({
           mentorId: state.mentorId,
           philosopherId: state.mentorId,
           name: state.name,
+          now,
+          timezone,
         }),
       });
       if (response.ok) {

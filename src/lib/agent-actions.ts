@@ -1,5 +1,6 @@
 import { uid } from "./dates";
 import type { AgentAction, AppState, Task, TaskPriority } from "./types";
+import { makeDateAnchor, sanitizeDueDate } from "./zoned-date";
 
 function normalize(value: string): string {
   return value.trim().toLowerCase();
@@ -26,18 +27,26 @@ function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function sanitizeActions(actions: unknown): AgentAction[] {
+export function sanitizeActions(
+  actions: unknown,
+  options?: { now?: string; timezone?: string; sourceText?: string },
+): AgentAction[] {
   if (!Array.isArray(actions)) return [];
   const next: AgentAction[] = [];
   for (const raw of actions) {
     if (!raw || typeof raw !== "object" || !("type" in raw)) continue;
     const action = raw as Record<string, unknown>;
     if (action.type === "add_task" && asText(action.title)) {
+      const anchor = makeDateAnchor({ now: options?.now, timezone: options?.timezone });
       next.push({
         type: "add_task",
         title: asText(action.title),
         priority: cleanPriority(action.priority),
-        due: asText(action.due) || undefined,
+        due: sanitizeDueDate({
+          candidate: asText(action.due),
+          sourceText: `${options?.sourceText ?? ""} ${asText(action.title)} ${asText(action.due)}`,
+          anchor,
+        }),
       });
     } else if (action.type === "complete_task" && (asText(action.id) || asText(action.titleMatch))) {
       next.push({

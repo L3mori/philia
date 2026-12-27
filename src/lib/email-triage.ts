@@ -2,6 +2,12 @@ import { uid } from "./dates";
 import { emailBodyText } from "./email-qualify";
 import { pickQuote } from "./mentors";
 import { triageText } from "./triage";
+import {
+  makeDateAnchor,
+  resolveMentionedDate,
+  sanitizeSuggestedDate,
+  type DateAnchor,
+} from "./zoned-date";
 import type {
   EmailCategory,
   EmailTriageResult,
@@ -115,8 +121,12 @@ const NOISE = [
   "voir dans le navigateur",
 ];
 
-const DATE_ISO = /\b(20\d{2}-\d{2}-\d{2})\b/;
-const DATE_FR = /\b(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](20\d{2}|\d{2}))?\b/;
+function contentWithoutMailHeaders(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => !/^(?:From|De|To|À|Cc|Date|Subject|Objet)\s*:/i.test(line.trim()))
+    .join("\n");
+}
 
 function splitEmails(raw: string): { from: string; subject: string; body: string }[] {
   const text = raw.replace(/\r\n/g, "\n").trim();
@@ -149,21 +159,19 @@ function detectCategory(text: string): EmailCategory {
   return "personal";
 }
 
-function extractDate(text: string): string {
-  const iso = DATE_ISO.exec(text)?.[1];
-  if (iso) return iso;
-  const fr = DATE_FR.exec(text);
-  if (!fr) return "";
-  const day = fr[1].padStart(2, "0");
-  const month = fr[2].padStart(2, "0");
-  const year = fr[3] ? (fr[3].length === 2 ? `20${fr[3]}` : fr[3]) : String(new Date().getFullYear());
-  return `${year}-${month}-${day}`;
+function extractTime(text: string): string {
+  const match = /\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\b/i.exec(text);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  const minute = Number(match[2] ?? "0");
+  if (hour > 23 || minute > 59) return "";
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
 function suggestedEvent(subject: string, body: string, date: string): SuggestedCalendarEvent | null {
   if (!date) return null;
   const lower = `${subject} ${body}`.toLowerCase();
-  const kind: SuggestedCalendarEvent["kind"] = /exam|examen|partiel/.test(lower)
+  const kind: SuggestedCalendarEvent["kind"] = /\b(exam|examen|partiel)\b/.test(lower)
     ? "exam"
     : /deadline|rendu|due|à rendre|a rendre/.test(lower)
       ? "deadline"
@@ -171,10 +179,58 @@ function suggestedEvent(subject: string, body: string, date: string): SuggestedC
   return {
     title: subject || (kind === "exam" ? "Examen" : "Événement"),
     date,
-    time: "",
-    notes: body.slice(0, 180),
+    time: extractTime(`${subject} ${body}`),
+    notes: contentWithoutMailHeaders(body).slice(0, 180),
     kind,
   };
+}
+
+export function normalizeTriageDates(
+  results: EmailTriageResult[],
+  raw: string,
+  anchor: DateAnchor,
+): EmailTriageResult[] {
+  const chunks = splitEmails(raw);
+  return results.map((item, index) => {
+    const chunk =
+      chunks.find((entry) => entry.subject && entry.subject === item.subject) ?? chunks[index];
+    const sourceText = chunk
+      ? `${chunk.subject}\n${contentWithoutMailHeaders(chunk.body)}`
+      : `${item.subject}\n${item.summary}\n${item.deadline}`;
+    const mentioned = resolveMentionedDate(sourceText, anchor.todayKey);
+    const deadline =
+      sanitizeSuggestedDate({
+        candidate: item.deadline,
+        sourceText: `${sourceText}\n${item.deadline}`,
+        anchor,
+      }) || mentioned;
+    const eventDate =
+      mentioned ||
+      sanitizeSuggestedDate({
+        candidate: item.suggestedEvent?.date,
+        sourceText,
+        anchor,
+      });
+    const kind = item.suggestedEvent?.kind
+      ?? (/\b(exam|examen|partiel)\b/i.test(sourceText)
+        ? "exam"
+        : /deadline|rendu|due|à rendre|a rendre/i.test(sourceText)
+          ? "deadline"
+          : "event");
+    return {
+      ...item,
+      deadline: deadline || "",
+      suggestedEvent: eventDate
+        ? {
+            title: item.suggestedEvent?.title || item.subject || "Événement",
+            date: eventDate,
+            time: item.suggestedEvent?.time || extractTime(sourceText),
+            notes: item.suggestedEvent?.notes || item.summary,
+            kind,
+          }
+        : null,
+    };
+  });
 }
 
 function nextStepFor(category: EmailCategory, lang: Lang, actions: string[]): string {
@@ -205,12 +261,18 @@ export function localEmailTriage(options: {
   lang: Lang;
   mentorId: MentorId;
   name: string;
+  now?: string;
+  timezone?: string;
 }): EmailTriageResult[] {
   const { raw, lang, mentorId, name } = options;
+  const anchor = makeDateAnchor({ now: options.now, timezone: options.timezone });
   return splitEmails(raw).map((mail, index) => {
     const category = detectCategory(mail.body);
     const local = triageText(mail.body, lang)[0];
-    const date = extractDate(mail.body);
+    const date = resolveMentionedDate(
+      `${mail.subject}\n${contentWithoutMailHeaders(mail.body)}`,
+      anchor.todayKey,
+    );
     const maxim = pickQuote(mentorId, lang, mail.subject.length + index + Date.now()).text;
     return {
       id: uid("mail"),
@@ -238,14 +300,17 @@ export async function enhanceTriageWithUserLlm(options: {
   name: string;
   settings: LlmSettings;
   current: EmailTriageResult[];
+  now?: string;
+  timezone?: string;
 }): Promise<EmailTriageResult[] | null> {
   const { settings, lang, mentorId, name, raw, current } = options;
+  const anchor = makeDateAnchor({ now: options.now, timezone: options.timezone });
   if (!settings.provider || !settings.apiKey.trim()) return null;
 
   const instruction =
     lang === "fr"
-      ? `Tu aides une étudiante à trier ses emails. Réponds uniquement en JSON valide, un tableau d'objets avec: subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Prénom: ${name}.\n\n${raw}`
-      : `Help a student triage emails. Reply only with valid JSON: an array of objects with subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Name: ${name}.\n\n${raw}`;
+      ? `Tu aides une étudiante à trier ses emails. Aujourd'hui = ${anchor.todayKey}. Fuseau = ${anchor.timeZone}. Résous demain/aujourd'hui à partir de cette date. N'invente aucune année. Réponds uniquement en JSON valide, un tableau d'objets avec: subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Prénom: ${name}.\n\n${raw}`
+      : `Help a student triage emails. Today = ${anchor.todayKey}. Timezone = ${anchor.timeZone}. Resolve tomorrow/today from this date. Never invent a year. Reply only with valid JSON: an array of objects with subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Name: ${name}.\n\n${raw}`;
 
   try {
     let text: string | null = null;

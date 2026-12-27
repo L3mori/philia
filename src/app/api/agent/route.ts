@@ -175,7 +175,11 @@ export async function POST(request: Request) {
             philosopherId,
             tonality,
             reply: output.reply.trim(),
-            actions: sanitizeActions(output.actions),
+            actions: sanitizeActions(output.actions, {
+              now: clientContext.now,
+              timezone: clientContext.timezone,
+              sourceText: lastUser,
+            }),
           });
           if (google.refreshed && google.session) {
             applySessionCookie(response, request, google.session);
@@ -194,7 +198,11 @@ export async function POST(request: Request) {
       philosopherId,
       tonality,
       reply: applyTonality(local.reply, tonality, language),
-      actions: sanitizeActions(local.actions),
+      actions: sanitizeActions(local.actions, {
+        now: clientContext.now,
+        timezone: clientContext.timezone,
+        sourceText: lastUser,
+      }),
     });
     if (google.refreshed && google.session) {
       applySessionCookie(response, request, google.session);
