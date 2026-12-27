@@ -1,6 +1,6 @@
 import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
-import { DEFAULT_STATE, STORAGE_KEY, loadState, saveState } from "./storage";
+import { DEFAULT_STATE, loadState, saveState } from "./storage";
 import type { AppState } from "./types";
 
 type Listener = () => void;
@@ -37,9 +37,6 @@ export function getClientState(): AppState {
   if (!hydrated) {
     memory = normalizeDay(loadState());
     hydrated = true;
-    if (typeof window !== "undefined" && window.localStorage.getItem(STORAGE_KEY)) {
-      saveState(memory);
-    }
   }
   return memory;
 }

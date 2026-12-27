@@ -66,7 +66,7 @@ const dict = {
     emailTriageHint:
       "Colle un ou plusieurs emails. Philia les range avec calme, sans rien envoyer.",
     emailPaste: "Colle ici tes emails…",
-    emailLoadTest: "Charger un email test (Camille)",
+    emailLoadTest: "Charger une boîte de démo",
     emailUpload: "Importer un .eml ou .txt",
     emailRun: "Trier les emails",
     emailRunning: "Tri en cours…",
@@ -231,7 +231,7 @@ const dict = {
     emailTriageHint:
       "Paste one or more emails. Philia sorts them calmly, and sends nothing.",
     emailPaste: "Paste your emails here…",
-    emailLoadTest: "Load test email (Camille)",
+    emailLoadTest: "Load a demo inbox",
     emailUpload: "Import an .eml or .txt",
     emailRun: "Sort emails",
     emailRunning: "Sorting…",

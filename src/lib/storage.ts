@@ -1,6 +1,5 @@
 import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
-import { DEMO_NAME, migrateLegacyDemoName, replaceLegacyDemoText } from "./demo-persona";
 import { MENTOR_ORDER, resolveMentorId } from "./mentors";
 import { isTonality } from "./tonality";
 import type { AppState, ChatMessage, MentorId, ScheduledEmail, Task } from "./types";
@@ -9,7 +8,7 @@ export const STORAGE_KEY = "philia-v1";
 
 export const DEFAULT_STATE: AppState = {
   onboarded: false,
-  name: DEMO_NAME,
+  name: "",
   mentorId: "stoic",
   tonality: "doux",
   lang: "fr",
@@ -46,7 +45,7 @@ function migrateTasks(parsed: Partial<AppState>): Task[] {
       .filter((task) => task && typeof task.title === "string")
       .map((task) => ({
         id: task.id || `task_${Math.random().toString(36).slice(2, 8)}`,
-        title: replaceLegacyDemoText(task.title),
+        title: task.title,
         done: Boolean(task.done),
         priority: task.priority,
         due: task.due,
@@ -57,7 +56,7 @@ function migrateTasks(parsed: Partial<AppState>): Task[] {
   const priorities = parsed.prioritiesByDate?.[today] ?? [];
   return priorities.map((item) => ({
     id: item.id,
-    title: replaceLegacyDemoText(item.text),
+    title: item.text,
     done: item.done,
   }));
 }
@@ -68,10 +67,10 @@ function migrateScheduled(value: unknown): ScheduledEmail[] {
     .filter((item): item is ScheduledEmail => Boolean(item && typeof item === "object" && "id" in item))
     .map((item) => ({
       id: String(item.id),
-      to: replaceLegacyDemoText(String(item.to ?? "")),
-      from: replaceLegacyDemoText(String(item.from ?? "")),
-      subject: replaceLegacyDemoText(String(item.subject ?? "")),
-      body: replaceLegacyDemoText(String(item.body ?? "")),
+      to: String(item.to ?? ""),
+      from: String(item.from ?? ""),
+      subject: String(item.subject ?? ""),
+      body: String(item.body ?? ""),
       philosopherId: resolveMentorId(item.philosopherId),
       tonality: isTonality(item.tonality) ? item.tonality : "doux",
       scheduledAt: String(item.scheduledAt ?? ""),
@@ -108,13 +107,6 @@ function migrateChats(parsed: Partial<AppState>, mentorId: MentorId): AppState["
   return chats;
 }
 
-function migrateChatText(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
-    ...message,
-    text: replaceLegacyDemoText(message.text),
-  }));
-}
-
 export function loadState(): AppState {
   if (typeof window === "undefined") return DEFAULT_STATE;
   try {
@@ -122,37 +114,22 @@ export function loadState(): AppState {
     if (!raw) return { ...DEFAULT_STATE, focus: { ...DEFAULT_STATE.focus, date: todayKey() }, chats: emptyChats() };
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const mentorId = resolveMentorId(parsed.mentorId);
-    const chats = migrateChats(parsed, mentorId);
-    const migratedChats = Object.fromEntries(
-      MENTOR_ORDER.map((id) => [id, migrateChatText(chats[id] ?? [])]),
-    ) as AppState["chats"];
     return {
       ...DEFAULT_STATE,
       ...parsed,
-      name: migrateLegacyDemoName(parsed.name ?? ""),
       mentorId,
       tonality: isTonality(parsed.tonality) ? parsed.tonality : "doux",
       llm: { ...DEFAULT_STATE.llm, ...parsed.llm },
       focus: { ...DEFAULT_STATE.focus, ...parsed.focus },
       prioritiesByDate: parsed.prioritiesByDate ?? {},
       tasks: migrateTasks(parsed),
-      events: (parsed.events ?? []).map((event) => ({
-        ...event,
-        title: replaceLegacyDemoText(event.title),
-        notes: replaceLegacyDemoText(event.notes ?? ""),
-      })),
+      events: parsed.events ?? [],
       courses: parsed.courses ?? [],
       flashcards: parsed.flashcards ?? [],
       quizScores: parsed.quizScores ?? [],
-      journals: (parsed.journals ?? []).map((journal) => ({
-        ...journal,
-        raw: replaceLegacyDemoText(journal.raw ?? ""),
-        tasks: (journal.tasks ?? []).map(replaceLegacyDemoText),
-        ideas: (journal.ideas ?? []).map(replaceLegacyDemoText),
-        reflections: (journal.reflections ?? []).map(replaceLegacyDemoText),
-      })),
-      chat: migrateChatText(parsed.chat ?? []),
-      chats: migratedChats,
+      journals: parsed.journals ?? [],
+      chat: parsed.chat ?? [],
+      chats: migrateChats(parsed, mentorId),
       scheduledEmails: migrateScheduled(parsed.scheduledEmails),
     };
   } catch {
