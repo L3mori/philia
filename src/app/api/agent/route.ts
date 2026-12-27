@@ -1,6 +1,7 @@
 import { createGateway, generateText, Output } from "ai";
 import { NextResponse } from "next/server";
 import { sanitizeActions } from "@/lib/agent-actions";
+import { cleanHumanText, cleanHumanTextOrFallback } from "@/lib/clean-human-text";
 import { localAgentReply } from "@/lib/agent-local";
 import { formatClientContext, philosopherSystemPrompt, resolveReplyLang } from "@/lib/agent-prompts";
 import { agentOutputSchema } from "@/lib/agent-schema";
@@ -168,13 +169,14 @@ export async function POST(request: Request) {
           timeout: 10000,
         });
 
-        if (output?.reply?.trim()) {
+        const cleanedReply = cleanHumanText(output?.reply ?? "");
+        if (cleanedReply) {
           const response = NextResponse.json({
             ok: true,
             mode: "gateway",
             philosopherId,
             tonality,
-            reply: output.reply.trim(),
+            reply: cleanedReply,
             actions: sanitizeActions(output.actions, {
               now: clientContext.now,
               timezone: clientContext.timezone,
@@ -197,7 +199,7 @@ export async function POST(request: Request) {
       mode: "local",
       philosopherId,
       tonality,
-      reply: applyTonality(local.reply, tonality, language),
+      reply: cleanHumanTextOrFallback(applyTonality(local.reply, tonality, language), local.reply),
       actions: sanitizeActions(local.actions, {
         now: clientContext.now,
         timezone: clientContext.timezone,

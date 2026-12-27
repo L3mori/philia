@@ -12,6 +12,7 @@ import type {
   Tonality,
 } from "./types";
 import { applyTonality } from "./tonality";
+import { cleanHumanTextOrFallback } from "./clean-human-text";
 
 export interface AgentTurnResult {
   reply: string;
@@ -54,7 +55,7 @@ export async function askPhilosopherAgent(options: {
       };
       if (data.ok && data.reply?.trim()) {
         return {
-          reply: data.reply.trim(),
+          reply: cleanHumanTextOrFallback(data.reply, data.reply),
           actions: sanitizeActions(data.actions, {
             now: options.clientContext.now,
             timezone: options.clientContext.timezone,
@@ -78,7 +79,7 @@ export async function askPhilosopherAgent(options: {
   });
   return {
     ...local,
-    reply: applyTonality(local.reply, options.tonality ?? "doux", language),
+    reply: cleanHumanTextOrFallback(applyTonality(local.reply, options.tonality ?? "doux", language), local.reply),
     actions: sanitizeActions(local.actions, {
       now: options.clientContext.now,
       timezone: options.clientContext.timezone,
