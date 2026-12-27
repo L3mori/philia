@@ -71,7 +71,7 @@ export function SettingsSheet({
           />
         </div>
 
-        <p className="mb-5 text-sm leading-relaxed text-muted">{t(lang, "giftNote")}</p>
+        <p className="mb-5 text-sm leading-relaxed text-muted">{t(lang, "demoNote")}</p>
 
         {google.status.connected && (
           <GhostButton

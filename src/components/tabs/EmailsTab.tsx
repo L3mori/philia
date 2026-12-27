@@ -137,7 +137,7 @@ export function EmailsTab({
     setBusy(false);
   }
 
-  async function loadZelia() {
+  async function loadSampleInbox() {
     const mailbox = sampleTriageMailbox(lang);
     setRaw(mailbox);
     setResults([]);
@@ -414,7 +414,7 @@ export function EmailsTab({
             {busy ? t(lang, "triageLatestRunning") : t(lang, "qualifyInbox")}
           </PrimaryButton>
         )}
-        <SoftButton tone="lavender" className="mt-3 w-full" disabled={busy} onClick={() => void loadZelia()}>
+        <SoftButton tone="lavender" className="mt-3 w-full" disabled={busy} onClick={() => void loadSampleInbox()}>
           <Icon icon={Mail} size={18} />
           {busy ? t(lang, "emailRunning") : t(lang, "emailLoadTest")}
         </SoftButton>
