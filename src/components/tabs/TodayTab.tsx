@@ -103,16 +103,16 @@ export function TodayTab({
             {t(lang, "add")}
           </button>
         </div>
-        <div className="mt-2 flex gap-3 text-sm">
+        <div className="mt-2 flex gap-2 text-sm">
           <button
-            className={`quiet-link ${revision ? "font-semibold" : "text-muted"}`}
+            className={`rounded-md px-2 py-1 ${revision ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "text-muted"}`}
             onClick={() => setRevision((value) => !value)}
             aria-pressed={revision}
           >
             {t(lang, "revisionTag")}
           </button>
           <button
-            className={`quiet-link ${priority === "high" ? "font-semibold" : "text-muted"}`}
+            className={`rounded-md px-2 py-1 ${priority === "high" ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "text-muted"}`}
             onClick={() => setPriority((value) => (value === "high" ? undefined : "high"))}
             aria-pressed={priority === "high"}
           >
@@ -131,6 +131,7 @@ export function TodayTab({
                 }`}
                 onClick={() => toggleTask(task.id)}
                 aria-label={t(lang, "done")}
+                aria-pressed={task.done}
               >
                 {task.done ? "✓" : ""}
               </button>

@@ -88,9 +88,6 @@ export function GoogleConnectCard({
             </a>
           </p>
         )}
-        {!staticHost && ready && !status.configured && (
-          <p className="text-xs leading-relaxed text-muted">{t(lang, "googleSetupHint")}</p>
-        )}
         <p className="text-xs leading-relaxed text-muted">
           {t(lang, "googleConsent")}{" "}
           <a className="quiet-link" href={privacyHref()}>
@@ -112,10 +109,6 @@ export function GoogleConnectCard({
             {VERCEL_APP_URL}
           </a>
         </p>
-      )}
-
-      {!staticHost && ready && !status.configured && (
-        <p className="text-sm leading-relaxed text-muted">{t(lang, "googleSetupHint")}</p>
       )}
 
       <a className="btn btn-primary w-full" href={connectHref}>
