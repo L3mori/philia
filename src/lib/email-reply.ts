@@ -1,5 +1,5 @@
 import { MENTORS } from "./mentors";
-import { extractEmailAddress, replySubject } from "./email-qualify";
+import { emailBodyText, extractEmailAddress, replySubject } from "./email-qualify";
 import type { Lang, MentorId, Tonality } from "./types";
 
 const STYLE: Record<MentorId, { fr: string; en: string }> = {
@@ -45,9 +45,12 @@ const TONE_LINE: Record<Tonality, { fr: string; en: string }> = {
 };
 
 function greeting(lang: Lang, from: string): string {
-  const name = from.replace(/<[^>]+>/g, "").trim().split(/\s+/)[0] ?? "";
-  if (lang === "fr") return name ? `Bonjour ${name},` : "Bonjour,";
-  return name ? `Hello ${name},` : "Hello,";
+  const display = from.replace(/<[^>]+>/g, "").trim();
+  const looksOrg = /universit|service|scolar|registry|weekly|noreply|no-reply|campus/i.test(display);
+  const name = display.split(/\s+/)[0] ?? "";
+  if (looksOrg || !name) return lang === "fr" ? "Bonjour," : "Hello,";
+  if (lang === "fr") return `Bonjour ${name},`;
+  return `Hello ${name},`;
 }
 
 function closing(lang: Lang, name: string): string {
@@ -69,7 +72,7 @@ export function localPhilosopherReply(options: {
   const mentor = MENTORS[philosopherId];
   const style = STYLE[philosopherId][lang];
   const topic = subject.trim() || (lang === "fr" ? "votre message" : "your message");
-  const excerpt = body.replace(/\s+/g, " ").trim().slice(0, 180);
+  const excerpt = (emailBodyText(body) || body.replace(/\s+/g, " ").trim()).slice(0, 180);
 
   if (lang === "fr") {
     const lines = [

@@ -148,6 +148,7 @@ export interface ScheduledEmail {
   subject: string;
   body: string;
   philosopherId: MentorId;
+  tonality?: Tonality;
   scheduledAt: string;
   createdAt: string;
   status: ScheduledEmailStatus;

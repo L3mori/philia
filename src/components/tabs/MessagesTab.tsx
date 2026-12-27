@@ -157,7 +157,7 @@ export function MessagesTab({
   const thread = state.chats[threadId] ?? [];
 
   return (
-    <div className="fade-in flex min-h-[calc(100dvh-88px)] flex-col px-4 pb-28">
+    <div className="fade-in flex min-h-dvh flex-col px-4 pb-4">
       <div className="mb-3 flex items-center gap-3">
         <GhostButton className="min-w-11 px-3" onClick={() => onOpenThread(null)} aria-label={t(lang, "back")}>
           <Icon icon={ChevronLeft} size={20} />

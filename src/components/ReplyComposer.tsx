@@ -5,7 +5,7 @@ import { CalendarClock, Copy, Send } from "lucide-react";
 import { useGoogle } from "@/context/GoogleContext";
 import { draftPhilosopherReply } from "@/lib/email-reply-client";
 import { mailtoHref } from "@/lib/email-reply";
-import { extractEmailAddress } from "@/lib/email-qualify";
+import { emailBodyText, extractEmailAddress } from "@/lib/email-qualify";
 import { googleConnectHref, isStaticGoogleHost } from "@/lib/google-client";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
@@ -46,6 +46,7 @@ export function ReplyComposer({
     subject: string;
     body: string;
     philosopherId: MentorId;
+    tonality: Tonality;
     scheduledAt: string;
     sourceEmailId?: string;
     existingId?: string;
@@ -58,7 +59,7 @@ export function ReplyComposer({
   const [philosopherId, setPhilosopherId] = useState<MentorId>(
     scheduled?.philosopherId ?? defaultPhilosopher,
   );
-  const [tonality, setTonality] = useState<Tonality>(defaultTonality);
+  const [tonality, setTonality] = useState<Tonality>(scheduled?.tonality ?? defaultTonality);
   const [to, setTo] = useState(scheduled?.to || extractEmailAddress(sourceFrom));
   const [subject, setSubject] = useState(sourceSubject);
   const [body, setBody] = useState(scheduled?.body || "");
@@ -73,7 +74,7 @@ export function ReplyComposer({
     const draft = await draftPhilosopherReply({
       from: sourceFrom,
       subject: email?.subject || sourceSubject,
-      body: email ? `${email.summary}\n\n${email.nextStep}` : sourceBody,
+      body: email ? `${emailBodyText(email.summary) || email.summary}\n\n${email.nextStep}` : emailBodyText(sourceBody) || sourceBody,
       philosopherId: nextPhilosopher,
       lang,
       name,
@@ -90,7 +91,7 @@ export function ReplyComposer({
     void draftPhilosopherReply({
       from: sourceFrom,
       subject: email?.subject || sourceSubject,
-      body: email ? `${email.summary}\n\n${email.nextStep}` : sourceBody,
+      body: email ? `${emailBodyText(email.summary) || email.summary}\n\n${email.nextStep}` : emailBodyText(sourceBody) || sourceBody,
       philosopherId,
       lang,
       name,
@@ -141,6 +142,7 @@ export function ReplyComposer({
       subject,
       body,
       philosopherId,
+      tonality,
       scheduledAt: when.toISOString(),
       sourceEmailId: email?.id ?? scheduled?.sourceEmailId,
       existingId: scheduled?.id,
@@ -160,12 +162,12 @@ export function ReplyComposer({
           <GhostButton onClick={onClose}>{t(lang, "close")}</GhostButton>
         </div>
 
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        <div className="chip-row mb-4 flex gap-2 overflow-x-auto pb-1">
           {MENTOR_ORDER.map((id) => (
             <button
               key={id}
-              className={`flex shrink-0 items-center gap-2 rounded-full px-2 py-1 transition active:scale-[0.97] ${
-                philosopherId === id ? "bg-[var(--ink)] text-[var(--bg-elev)]" : "bg-[var(--bg-soft)]"
+              className={`chip flex shrink-0 items-center gap-2 ${
+                philosopherId === id ? "chip-active" : ""
               }`}
               onClick={() => {
                 setPhilosopherId(id);

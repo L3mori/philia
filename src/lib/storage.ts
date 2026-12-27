@@ -72,6 +72,7 @@ function migrateScheduled(value: unknown): ScheduledEmail[] {
       subject: String(item.subject ?? ""),
       body: String(item.body ?? ""),
       philosopherId: resolveMentorId(item.philosopherId),
+      tonality: isTonality(item.tonality) ? item.tonality : "doux",
       scheduledAt: String(item.scheduledAt ?? ""),
       createdAt: String(item.createdAt ?? ""),
       status: item.status === "due" || item.status === "sent" ? item.status : "scheduled",

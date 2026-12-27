@@ -158,6 +158,7 @@ export function EmailsTab({
     subject: string;
     body: string;
     philosopherId: MentorId;
+    tonality: ScheduledEmail["tonality"];
     scheduledAt: string;
     sourceEmailId?: string;
     existingId?: string;
@@ -170,6 +171,7 @@ export function EmailsTab({
         subject: draft.subject,
         body: draft.body,
         philosopherId: draft.philosopherId,
+        tonality: draft.tonality,
         scheduledAt: draft.scheduledAt,
         createdAt: new Date().toISOString(),
         status: "scheduled",
@@ -241,7 +243,7 @@ export function EmailsTab({
               <Icon icon={Sparkles} size={18} />
               {t(lang, "replyWithPhilosopher")}
             </PrimaryButton>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="chip-row flex gap-2 overflow-x-auto pb-1">
               {MENTOR_ORDER.map((id) => (
                 <button
                   key={id}

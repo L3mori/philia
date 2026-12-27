@@ -28,3 +28,13 @@ export function replySubject(subject: string): string {
   if (!clean) return "Re:";
   return /^(re|ré)\s*:/i.test(clean) ? clean : `Re: ${clean}`;
 }
+
+export function emailBodyText(raw: string): string {
+  return raw
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((line) => !/^(?:From|De|To|À|Cc|Subject|Objet|Date)\s*:/i.test(line.trim()))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
