@@ -8,7 +8,9 @@ import { t } from "@/lib/i18n";
 import { syncCalendarFeed } from "@/lib/calendar-sync";
 import { downloadIcs, mergeEvents, parseIcs } from "@/lib/ics";
 import type { CalendarEvent } from "@/lib/types";
+import { CalendarPlus, Trash2 } from "lucide-react";
 import { GoogleConnectCard } from "../GoogleConnectCard";
+import { Icon } from "../icons";
 import { ManualOptions } from "../ManualOptions";
 import { Card, GhostButton, PrimaryButton, SectionTitle } from "../ui";
 
@@ -67,6 +69,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
               }))
             }
           >
+            <Icon icon={Trash2} size={16} />
             {t(lang, "delete")}
           </button>
         </div>
@@ -133,6 +136,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
             setEventTitle("");
           }}
         >
+          <Icon icon={CalendarPlus} size={18} />
           {t(lang, "addEvent")}
         </PrimaryButton>
         <GhostButton className="w-full" onClick={() => fileRef.current?.click()}>

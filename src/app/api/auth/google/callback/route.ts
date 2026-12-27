@@ -4,6 +4,7 @@ import {
   clearStateCookie,
   getRequestOrigin,
   googleRedirectUri,
+  GOOGLE_SCOPES,
   isGoogleConfigured,
   readStoredState,
   statesMatch,
@@ -58,6 +59,7 @@ export async function GET(request: Request) {
       access_token?: string;
       refresh_token?: string;
       expires_in?: number;
+      scope?: string;
     };
     if (!tokens.access_token) {
       return redirectHome(request, "google=error");
@@ -80,6 +82,7 @@ export async function GET(request: Request) {
       expires_at: Date.now() + Math.max(30, tokens.expires_in ?? 3600) * 1000,
       email: profile.email,
       name: profile.name ?? "",
+      scopes: tokens.scope || GOOGLE_SCOPES,
     };
     if (!session.refresh_token) {
       return redirectHome(request, "google=error");

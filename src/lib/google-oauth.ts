@@ -6,12 +6,16 @@ import type { CalendarEvent } from "@/lib/types";
 export const SESSION_COOKIE = "philia_google_session";
 export const STATE_COOKIE = "philia_google_oauth_state";
 
+export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+export const GMAIL_COMPOSE_SCOPE = "https://www.googleapis.com/auth/gmail.compose";
+
 export const GOOGLE_SCOPES = [
   "openid",
   "email",
   "profile",
   "https://www.googleapis.com/auth/calendar.readonly",
   "https://www.googleapis.com/auth/gmail.readonly",
+  GMAIL_SEND_SCOPE,
 ].join(" ");
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
@@ -24,6 +28,13 @@ export interface GoogleSession {
   expires_at: number;
   email: string;
   name: string;
+  scopes?: string;
+}
+
+export function sessionCanSend(session: GoogleSession): boolean {
+  const scopes = (session.scopes ?? "").split(/\s+/).filter(Boolean);
+  if (scopes.length === 0) return false;
+  return scopes.includes(GMAIL_SEND_SCOPE) || scopes.includes(GMAIL_COMPOSE_SCOPE);
 }
 
 export interface GoogleEmailMessage {
@@ -91,6 +102,7 @@ export function decryptSession(value: string): GoogleSession | null {
       expires_at: Number(parsed.expires_at) || 0,
       email: parsed.email,
       name: parsed.name ?? "",
+      scopes: parsed.scopes ?? "",
     };
   } catch {
     return null;
@@ -174,6 +186,7 @@ async function refreshAccessToken(session: GoogleSession): Promise<GoogleSession
     access_token?: string;
     expires_in?: number;
     refresh_token?: string;
+    scope?: string;
   };
   if (!data.access_token) return null;
   return {
@@ -181,6 +194,7 @@ async function refreshAccessToken(session: GoogleSession): Promise<GoogleSession
     access_token: data.access_token,
     refresh_token: data.refresh_token || session.refresh_token,
     expires_at: Date.now() + Math.max(30, data.expires_in ?? 3600) * 1000,
+    scopes: data.scope || session.scopes || "",
   };
 }
 
@@ -199,9 +213,11 @@ export async function getLiveSession(): Promise<{ session: GoogleSession; refres
 export async function googleFetch(
   session: GoogleSession,
   url: string,
+  init?: RequestInit,
 ): Promise<{ response: Response; session: GoogleSession; refreshed: boolean }> {
-  const headers = { Authorization: `Bearer ${session.access_token}` };
-  let response = await fetch(url, { headers });
+  const headers = new Headers(init?.headers);
+  headers.set("Authorization", `Bearer ${session.access_token}`);
+  let response = await fetch(url, { ...init, headers });
   if (response.status !== 401) {
     return { response, session, refreshed: false };
   }
@@ -209,7 +225,9 @@ export async function googleFetch(
   if (!refreshed) {
     return { response, session, refreshed: false };
   }
-  response = await fetch(url, { headers: { Authorization: `Bearer ${refreshed.access_token}` } });
+  const retryHeaders = new Headers(init?.headers);
+  retryHeaders.set("Authorization", `Bearer ${refreshed.access_token}`);
+  response = await fetch(url, { ...init, headers: retryHeaders });
   return { response, session: refreshed, refreshed: true };
 }
 

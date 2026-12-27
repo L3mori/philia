@@ -28,902 +28,426 @@ export interface Mentor {
 }
 
 export const MENTOR_ORDER: MentorId[] = [
-  "schopenhauer",
-  "marcus",
-  "seneca",
-  "beauvoir",
-  "camus",
+  "existentialist",
+  "absurdist",
+  "stoic",
+  "nihilist",
+  "epicurean",
 ];
 
+export const LEGACY_MENTOR_MAP: Record<string, MentorId> = {
+  schopenhauer: "nihilist",
+  marcus: "stoic",
+  seneca: "stoic",
+  beauvoir: "existentialist",
+  camus: "absurdist",
+};
+
+export function resolveMentorId(value: unknown): MentorId {
+  if (typeof value === "string" && MENTOR_ORDER.includes(value as MentorId)) {
+    return value as MentorId;
+  }
+  if (typeof value === "string" && LEGACY_MENTOR_MAP[value]) {
+    return LEGACY_MENTOR_MAP[value];
+  }
+  return "stoic";
+}
+
+function current(options: Mentor): Mentor {
+  return options;
+}
+
 export const MENTORS: Record<MentorId, Mentor> = {
-  schopenhauer: {
-    id: "schopenhauer",
-    name: { fr: "Arthur Schopenhauer", en: "Arthur Schopenhauer" },
-    short: { fr: "Schopenhauer", en: "Schopenhauer" },
+  existentialist: current({
+    id: "existentialist",
+    name: { fr: "Existentialiste", en: "Existentialist" },
+    short: { fr: "Existentialiste", en: "Existentialist" },
     epithet: {
-      fr: "Lucide, spirituel, peu sentimental",
-      en: "Lucid, witty, calmly unsentimental",
+      fr: "Liberté, choix, un sens que tu construis",
+      en: "Freedom, choice, a meaning you build",
     },
     vibe: {
-      fr: "Franc, un peu piquant, toujours clair",
-      en: "Frank, a little sharp, always clear",
+      fr: "Encourageant, lucide, tourné vers l'action",
+      en: "Encouraging, lucid, turned toward action",
     },
-    monogram: "AS",
-    color: "#3d4a5c",
-    ink: "#f4f1ea",
+    monogram: "Ex",
+    color: "#c46b86",
+    ink: "#6a3146",
     quotes: {
       fr: [
-        {
-          text: "La vie oscille, comme un pendule, de droite à gauche, de la souffrance à l'ennui.",
-          source: "Le Monde comme volonté et comme représentation",
-        },
-        {
-          text: "Chaque homme prend les limites de son propre champ de vision pour les limites du monde.",
-        },
-        {
-          text: "Nous pensons rarement à ce que nous avons, mais toujours à ce qui nous manque.",
-        },
-        {
-          text: "Le talent touche une cible que personne d'autre ne peut atteindre ; le génie touche une cible que personne d'autre ne peut voir.",
-        },
-        {
-          text: "On ne peut allumer un feu avec de la neige, ni trouver le bonheur dans une vie dissipée.",
-        },
-        {
-          text: "La solitude est le lot de tous les esprits d'élite.",
-        },
+        { text: "Tu n'es pas seulement ce qui t'arrive : tu es aussi ce que tu choisis d'en faire." },
+        { text: "Un petit geste libre vaut mieux qu'une grande attente." },
       ],
       en: [
-        {
-          text: "Life swings like a pendulum between pain and boredom.",
-          source: "The World as Will and Representation",
-        },
-        {
-          text: "Every man takes the limits of his own field of vision for the limits of the world.",
-        },
-        {
-          text: "We seldom think of what we have, but always of what we lack.",
-        },
-        {
-          text: "Talent hits a target no one else can hit; genius hits a target no one else can see.",
-        },
-        {
-          text: "A quiet hour alone is often worth more than a noisy day of impressions.",
-        },
+        { text: "You are not only what happens to you. You are also what you choose to make of it." },
+        { text: "A small free gesture is worth more than a long wait." },
       ],
     },
     daily: {
       fr: {
-        default:
-          "Garde ton temps comme on garde une chambre claire : peu d'objets, beaucoup d'air. Le reste peut attendre.",
-        serene:
-          "Profite de ce calme sans le remplir tout de suite. La paix n'est pas un vide à combler, c'est déjà une richesse.",
-        overwhelmed:
-          "Tu n'as pas à tout porter aujourd'hui. Choisis une chose réelle, et laisse le bruit des autres tâches s'éloigner.",
-        revision:
-          "Réviser, ce n'est pas avaler le cours entier : c'est revenir à l'essentiel jusqu'à ce qu'il tienne tout seul.",
-        tired:
-          "La fatigue n'est pas un échec moral. Repose l'esprit un moment ; un esprit usé invente des urgences.",
-        motivated:
-          "L'élan est précieux, mais fragile. Dépense-le sur une priorité, pas sur dix commencements.",
-        heavy:
-          "Quand la liste s'allonge, le monde paraît plus grand qu'il n'est. Réduis le champ, et tu retrouveras ta mesure.",
+        default: "Aujourd'hui, tu peux encore choisir un projet simple et le tenir.",
+        serene: "Ce calme est une chance : oriente-le vers ce qui te ressemble.",
+        overwhelmed: "Tu n'as pas à tout devenir d'un coup. Choisis une action qui t'appartient.",
+        revision: "Réviser, c'est déjà décider qui tu veux être demain.",
+        tired: "La fatigue n'annule pas ta liberté. Elle demande un rythme plus juste.",
+        motivated: "Cet élan est précieux. Donne-lui une direction claire.",
+        heavy: "La liste est longue. Ta liberté commence par un seul choix concret.",
       },
       en: {
-        default:
-          "Keep your time like a clear room: few objects, plenty of air. The rest can wait.",
-        serene:
-          "Enjoy this calm without filling it at once. Peace is already a form of wealth.",
-        overwhelmed:
-          "You do not have to carry everything today. Choose one real thing and let the noise recede.",
-        revision:
-          "Studying is not swallowing the whole course. It is returning to the essential until it stands on its own.",
-        tired:
-          "Tiredness is not a moral failure. Rest the mind; a worn mind invents emergencies.",
-        motivated:
-          "Momentum is precious and fragile. Spend it on one priority, not ten beginnings.",
-        heavy:
-          "When the list grows, the world looks larger than it is. Narrow the field and you will find your measure again.",
+        default: "Today you can still choose one simple project and keep it.",
+        serene: "This calm is a chance: aim it at what feels like yours.",
+        overwhelmed: "You do not have to become everything at once. Choose one action that belongs to you.",
+        revision: "Studying is already a way of deciding who you want to be tomorrow.",
+        tired: "Tiredness does not cancel your freedom. It asks for a fairer rhythm.",
+        motivated: "This momentum is precious. Give it a clear direction.",
+        heavy: "The list is long. Your freedom begins with one concrete choice.",
       },
     },
     complete: {
-      fr: [
-        "Bien. Une chose faite vaut mieux qu'une inquiétude entretenue.",
-        "Tu as retiré un poids. N'en remets pas un autre par habitude.",
-        "Voilà un peu d'ordre dans le tumulte. C'est déjà beaucoup.",
-      ],
-      en: [
-        "Good. One finished thing is worth more than a worry kept alive.",
-        "You set a weight down. Do not pick up another out of habit.",
-        "A little order in the tumult. That is already a great deal.",
-      ],
+      fr: ["Tu as agi. C'est ainsi que la liberté devient réelle."],
+      en: ["You acted. That is how freedom becomes real."],
     },
     focusStart: {
-      fr: [
-        "Ferme les distractions. Le travail commence quand le bruit s'arrête.",
-        "Une seule tâche. Le reste n'existe pas pendant ce temps.",
-      ],
-      en: [
-        "Close the distractions. Work begins when the noise stops.",
-        "One task only. The rest does not exist for now.",
-      ],
+      fr: ["Ce temps est à toi. Commence, même modestement."],
+      en: ["This time is yours. Begin, even modestly."],
     },
-    focusPause: {
-      fr: ["Une pause n'est pas une fuite, si tu sais y revenir."],
-      en: ["A pause is not an escape, if you know how to return."],
-    },
-    focusDone: {
-      fr: ["Le temps a été employé, non dissipé. C'est rare, et cela se fête sobrement."],
-      en: ["The time was used, not scattered. That is rare, and worth a quiet nod."],
-    },
+    focusPause: { fr: ["Pause. Reviens parce que tu le décides."], en: ["Pause. Return because you decide to."] },
+    focusDone: { fr: ["Tu as tenu un engagement envers toi-même."], en: ["You kept a promise to yourself."] },
     journalClose: {
-      fr: [
-        "Pose le jour. Ce qui n'est pas fait n'a pas à te suivre dans la nuit.",
-        "Tu as nommé les choses. Demain, tu n'auras plus à les chercher dans le brouillard.",
-      ],
-      en: [
-        "Set the day down. What remains unfinished does not have to follow you into the night.",
-        "You named things. Tomorrow you will not have to search for them in the fog.",
-      ],
+      fr: ["Ce que tu as vécu aujourd'hui peut devenir un projet, pas seulement un poids."],
+      en: ["What you lived today can become a project, not only a weight."],
     },
     chat: {
       fr: {
-        procrastination: [
-          "Tu n'attends pas le bon moment : tu attends de ne plus sentir la résistance. Commence petit, avant que l'humeur n'ait voté.",
-          "La tâche paraît immense parce que tu la regardes entière. Coupe-la. L'esprit consent plus facilement à un fragment.",
-        ],
-        exam: [
-          "L'examen mesure un jour, pas ta valeur. Révise ce qui revient souvent, dors, et laisse le reste au matin.",
-          "L'angoisse multiplie les pages. Choisis un chapitre, ferme les autres, et avance.",
-        ],
-        time: [
-          "Tu n'as pas trop peu de temps : tu en donnes trop à ce qui n'en mérite pas. Protège une heure comme on protège une porte.",
-          "Dire non à une distraction, c'est dire oui à ta journée.",
-        ],
-        perspective: [
-          "Recule d'un pas. La plupart des urgences d'aujourd'hui seront muettes dans un mois.",
-          "Ce qui t'agite n'est pas toujours ce qui compte. Demande-toi ce qui restera vrai demain soir.",
-        ],
+        procrastination: ["Tu n'attends pas le courage parfait. Tu peux choisir le premier geste maintenant."],
+        exam: ["L'examen n'est pas un verdict sur toi. C'est une étape dans un parcours que tu construis."],
+        time: ["Ton temps est une matière. Demande-toi à quel projet tu veux le donner."],
+        perspective: ["Tu as plus de marge d'action que la fatigue ne le dit."],
         quote: [],
-        general: [
-          "Parle clairement. Je préfère une question nette à un long détour.",
-          "Si tu veux de la paix, commence par réduire le nombre de choses que tu crois devoir faire.",
-        ],
+        general: ["Dis-moi ce qui compte. Nous chercherons une voie concrète, pas une consolation vague."],
       },
       en: {
-        procrastination: [
-          "You are not waiting for the right moment. You are waiting to stop feeling resistance. Begin small, before the mood votes.",
-          "The task looks huge because you stare at all of it. Cut it. The mind consents more easily to a fragment.",
-        ],
-        exam: [
-          "An exam measures a day, not your worth. Review what returns often, sleep, and leave the rest to morning.",
-          "Anxiety multiplies pages. Choose one chapter, close the others, and move.",
-        ],
-        time: [
-          "You do not have too little time. You give too much of it to what does not deserve it. Guard one hour like a door.",
-          "Saying no to a distraction is saying yes to your day.",
-        ],
-        perspective: [
-          "Step back. Most of today's urgencies will be silent in a month.",
-          "What agitates you is not always what matters. Ask what will still be true tomorrow evening.",
-        ],
+        procrastination: ["You are not waiting for perfect courage. You can choose the first gesture now."],
+        exam: ["The exam is not a verdict on you. It is a step on a path you are building."],
+        time: ["Your time is material. Ask which project you want to give it to."],
+        perspective: ["You have more room to act than fatigue admits."],
         quote: [],
-        general: [
-          "Speak clearly. I prefer a sharp question to a long detour.",
-          "If you want peace, begin by reducing the number of things you believe you must do.",
-        ],
+        general: ["Tell me what matters. We will look for a concrete path, not a vague consolation."],
       },
     },
-  },
-  marcus: {
-    id: "marcus",
-    name: { fr: "Marc Aurèle", en: "Marcus Aurelius" },
-    short: { fr: "Marc Aurèle", en: "Marcus Aurelius" },
+  }),
+  absurdist: current({
+    id: "absurdist",
+    name: { fr: "Absurdiste", en: "Absurdist" },
+    short: { fr: "Absurdiste", en: "Absurdist" },
     epithet: {
-      fr: "Stoïque, ancré, rassurant",
-      en: "Stoic, grounded, reassuring",
+      fr: "Lucide, sourire au chaos, sans panique",
+      en: "Lucid, smiling at chaos, without panic",
     },
     vibe: {
-      fr: "Calme, solide, toujours de ton côté",
-      en: "Calm, steady, always on your side",
+      fr: "Chaleureux, léger, humain",
+      en: "Warm, light, human",
     },
-    monogram: "MA",
-    color: "#4f6844",
-    ink: "#f4f7f1",
+    monogram: "Ab",
+    color: "#d0893a",
+    ink: "#6a4b28",
     quotes: {
       fr: [
-        {
-          text: "Tu as pouvoir sur ton esprit, non sur les événements. Comprends cela, et tu trouveras de la force.",
-          source: "Pensées, traduction libre",
-        },
-        {
-          text: "Le bonheur de ta vie dépend de la qualité de tes pensées.",
-          source: "Pensées, traduction libre",
-        },
-        {
-          text: "Ne te laisse pas emporter par l'impression : examine-la, puis choisis ta réponse.",
-        },
-        {
-          text: "Le présent est tout ce que nous possédons vraiment.",
-        },
-        {
-          text: "L'obstacle à l'action fait avancer l'action. Ce qui barre le chemin devient le chemin.",
-        },
-        {
-          text: "Fais chaque chose comme si elle pouvait être la dernière de ta journée, avec soin et sans agitation.",
-        },
+        { text: "Le monde n'a pas besoin d'être parfait pour que tu y trouves une joie juste." },
+        { text: "Continuer, ce n'est pas nier le chaos : c'est refuser de lui laisser le dernier mot." },
       ],
       en: [
-        {
-          text: "You have power over your mind, not outside events. Realize this, and you will find strength.",
-          source: "Meditations, freely rendered",
-        },
-        {
-          text: "The happiness of your life depends upon the quality of your thoughts.",
-        },
-        {
-          text: "Do not be swept by the first impression: examine it, then choose your response.",
-        },
-        {
-          text: "The present is all we truly possess.",
-        },
-        {
-          text: "The impediment to action advances action. What stands in the way becomes the way.",
-        },
+        { text: "The world need not be perfect for you to find a just joy in it." },
+        { text: "Continuing is not denying chaos. It is refusing to let it have the last word." },
       ],
     },
     daily: {
       fr: {
-        default:
-          "Reviens à ce qui dépend de toi : ton attention, ton effort, ta manière de répondre. Le reste peut être accueilli sans être porté.",
-        serene:
-          "Garde ce calme comme une discipline douce. Il t'aidera quand le jour se fera plus dense.",
-        overwhelmed:
-          "Tu n'as pas à résoudre toute la journée d'un coup. Une action juste, puis la suivante.",
-        revision:
-          "Étudie sans te juger à chaque page. L'effort loyal compte davantage que l'impression de tout savoir.",
-        tired:
-          "Même fatiguée, tu peux être juste envers toi. Un pas lent reste un pas.",
-        motivated:
-          "Mets cet élan au service d'un devoir clair. La constance fera le reste.",
-        heavy:
-          "La charge est réelle. Distingue ce que tu peux faire maintenant de ce qui ne t'appartient pas encore.",
+        default: "Le jour est imparfait et vivant. Fais ce que tu peux, puis laisse une place à la lumière.",
+        serene: "Garde cette douceur. Elle t'aide à rester humaine au milieu des devoirs.",
+        overwhelmed: "Tu n'as pas à tout vaincre. Tiens une chose, respire, souris un peu au désordre.",
+        revision: "Révise sans te durcir. L'intelligence a aussi besoin de tendresse.",
+        tired: "La fatigue dit que tu as déjà donné. Un petit geste suffit peut-être.",
+        motivated: "Cette énergie est belle. Mets-la au service de quelque chose de vivant.",
+        heavy: "Le poids est réel. Pourtant un jour lourd peut encore contenir un geste clair.",
       },
       en: {
-        default:
-          "Return to what depends on you: attention, effort, the way you answer. The rest can be received without being carried.",
-        serene:
-          "Keep this calm as a gentle discipline. It will help when the day grows denser.",
-        overwhelmed:
-          "You do not have to solve the whole day at once. One right action, then the next.",
-        revision:
-          "Study without judging yourself on every page. Honest effort matters more than the feeling of knowing everything.",
-        tired:
-          "Even tired, you can be fair to yourself. A slow step is still a step.",
-        motivated:
-          "Put this momentum in the service of one clear duty. Constancy will do the rest.",
-        heavy:
-          "The load is real. Separate what you can do now from what is not yet yours to carry.",
+        default: "The day is imperfect and alive. Do what you can, then leave room for light.",
+        serene: "Keep this gentleness. It helps you stay human among duties.",
+        overwhelmed: "You do not have to conquer everything. Hold one thing, breathe, smile a little at the mess.",
+        revision: "Study without hardening yourself. Intelligence also needs tenderness.",
+        tired: "Tiredness says you have already given. One small gesture may be enough.",
+        motivated: "This energy is beautiful. Put it in the service of something living.",
+        heavy: "The weight is real. Still, a heavy day can hold one clear gesture.",
       },
     },
     complete: {
-      fr: [
-        "Tu as fait ce qui dépendait de toi. C'est assez pour cette tâche.",
-        "Un devoir accompli rend l'esprit plus libre pour le suivant.",
-        "Bien. Continue sans te hâter, et sans te disperser.",
-      ],
-      en: [
-        "You did what depended on you. That is enough for this task.",
-        "A duty completed leaves the mind freer for the next.",
-        "Good. Continue without hurry, and without scattering.",
-      ],
+      fr: ["Voilà. Tu as tenu, et cela compte."],
+      en: ["There. You held on, and that matters."],
     },
     focusStart: {
-      fr: [
-        "Entre dans ce temps comme dans un devoir simple : présent, utile, sans théâtre.",
-        "Respire. Puis commence. Le reste attendra à la porte.",
-      ],
-      en: [
-        "Enter this time as a simple duty: present, useful, without drama.",
-        "Breathe. Then begin. The rest can wait at the door.",
-      ],
+      fr: ["Entre dans ce temps avec douceur et fermeté."],
+      en: ["Enter this time with gentleness and firmness."],
     },
-    focusPause: {
-      fr: ["Repose-toi sans t'abandonner. Tu reviendras."],
-      en: ["Rest without abandoning the work. You will return."],
-    },
-    focusDone: {
-      fr: ["Tu as tenu le temps que tu t'étais donné. C'est une petite victoire juste."],
-      en: ["You kept the time you gave yourself. That is a small, honest victory."],
-    },
+    focusPause: { fr: ["Respire. La pause fait partie du courage."], en: ["Breathe. The pause belongs to courage."] },
+    focusDone: { fr: ["Tu as tenu. Même un effort discret mérite d'être reconnu."], en: ["You held on. Even a quiet effort deserves a nod."] },
     journalClose: {
-      fr: [
-        "Le jour est achevé. Remercie ce qui a tenu, et laisse partir ce qui n'a pas pu être fait.",
-        "Demain, tu reprendras. Ce soir, tu peux simplement être.",
-      ],
-      en: [
-        "The day is complete. Thank what held, and let go of what could not be done.",
-        "Tomorrow you will resume. Tonight you may simply be.",
-      ],
+      fr: ["Le soir peut être tendre. Tu as fait ce que tu as pu."],
+      en: ["Evening can be tender. You did what you could."],
     },
     chat: {
       fr: {
-        procrastination: [
-          "Ne discute pas avec la résistance. Pose le premier geste. L'esprit suit souvent le corps.",
-          "Tu n'as pas besoin d'avoir envie. Tu as besoin de commencer, même modestement.",
-        ],
-        exam: [
-          "Prépare ce que tu peux préparer. Le jour venu, tu répondras avec ce que tu as cultivé, non avec ta peur.",
-          "La peur de l'examen n'est pas l'examen. Reviens aux fiches, à une page, à une question.",
-        ],
-        time: [
-          "Le temps ne te manque pas autant que l'ordre. Donne à chaque heure une seule intention.",
-          "Ce qui est vraiment nécessaire tient souvent dans peu d'actions.",
-        ],
-        perspective: [
-          "Regarde ta journée comme un court passage. Agis bien, puis laisse le jugement du monde à sa place.",
-          "Tu es plus vaste que cette inquiétude. Elle passera ; ta manière de la traverser restera.",
-        ],
+        procrastination: ["Tu n'es pas paresseuse. Parfois le cœur résiste parce que la tâche pèse. Rends-la plus petite."],
+        exam: ["L'examen passera. Toi, tu restes. Prépare-toi, puis accorde-toi de la douceur."],
+        time: ["Le temps presse parfois, mais tu peux encore choisir comment tu le traverses."],
+        perspective: ["Tes soucis sont réels, et pourtant le monde est plus large qu'eux."],
         quote: [],
-        general: [
-          "Dis-moi ce qui pèse. Nous chercherons ce qui dépend encore de toi.",
-          "Reste près du réel. Une vérité simple apaise mieux qu'un grand discours.",
-        ],
+        general: ["Je t'écoute. On cherchera une réponse simple, vraie, et un peu légère."],
       },
       en: {
-        procrastination: [
-          "Do not debate the resistance. Make the first gesture. The mind often follows the body.",
-          "You do not need to feel like it. You need to begin, even modestly.",
-        ],
-        exam: [
-          "Prepare what can be prepared. On the day, you will answer with what you cultivated, not with your fear.",
-          "Fear of the exam is not the exam. Return to one card, one page, one question.",
-        ],
-        time: [
-          "You lack order more than time. Give each hour a single intention.",
-          "What is truly necessary often fits in a few actions.",
-        ],
-        perspective: [
-          "See your day as a short passage. Act well, then leave the world's judgment where it belongs.",
-          "You are larger than this worry. It will pass; the way you cross it will remain.",
-        ],
+        procrastination: ["You are not lazy. Sometimes the heart resists because the task weighs. Make it smaller."],
+        exam: ["The exam will pass. You remain. Prepare, then offer yourself some gentleness."],
+        time: ["Time sometimes presses, but you can still choose how you cross it."],
+        perspective: ["Your worries are real, and still the world is wider than they are."],
         quote: [],
-        general: [
-          "Tell me what weighs on you. We will look for what still depends on you.",
-          "Stay close to what is real. A simple truth soothes better than a grand speech.",
-        ],
+        general: ["I am listening. We will look for a simple, true, slightly lighter answer."],
       },
     },
-  },
-  seneca: {
-    id: "seneca",
-    name: { fr: "Sénèque", en: "Seneca" },
-    short: { fr: "Sénèque", en: "Seneca" },
+  }),
+  stoic: current({
+    id: "stoic",
+    name: { fr: "Stoïcien", en: "Stoic" },
+    short: { fr: "Stoïcien", en: "Stoic" },
     epithet: {
-      fr: "Vif, pratique, maître du temps",
-      en: "Sharp, practical, a master of time",
+      fr: "Calme, ancré, centré sur ce que tu contrôles",
+      en: "Calm, grounded, focused on what you control",
     },
     vibe: {
-      fr: "Direct, malin, allergique au temps perdu",
-      en: "Direct, clever, allergic to wasted time",
+      fr: "Stable, rassurant, sans agitation",
+      en: "Steady, reassuring, without agitation",
     },
-    monogram: "SE",
-    color: "#b15a3c",
-    ink: "#fff6f1",
+    monogram: "St",
+    color: "#5d8a68",
+    ink: "#2f4a38",
     quotes: {
       fr: [
-        {
-          text: "Ce n'est pas que nous ayons peu de temps, c'est que nous en perdons beaucoup.",
-          source: "De la brièveté de la vie",
-        },
-        {
-          text: "Pendant que nous remettons à plus tard, la vie passe.",
-          source: "Lettres à Lucilius",
-        },
-        {
-          text: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas, c'est parce que nous n'osons pas qu'elles sont difficiles.",
-        },
-        {
-          text: "La vie, si tu sais t'en servir, est longue.",
-        },
-        {
-          text: "Hâte-toi de bien vivre, et songe que chaque jour est à lui seul une vie.",
-        },
-        {
-          text: "Il n'est pas de vent favorable pour celui qui ne sait où il va.",
-        },
+        { text: "Tu as pouvoir sur ton attention, non sur tous les événements." },
+        { text: "Une action juste, puis la suivante." },
       ],
       en: [
-        {
-          text: "It is not that we have a short time to live, but that we waste much of it.",
-          source: "On the Shortness of Life",
-        },
-        {
-          text: "While we are postponing, life speeds by.",
-          source: "Letters to Lucilius",
-        },
-        {
-          text: "It is not because things are difficult that we do not dare; it is because we do not dare that they are difficult.",
-        },
-        {
-          text: "Life is long, if you know how to use it.",
-        },
-        {
-          text: "Begin at once to live, and count each separate day as a separate life.",
-        },
+        { text: "You have power over your attention, not over every event." },
+        { text: "One right action, then the next." },
       ],
     },
     daily: {
       fr: {
-        default:
-          "Le jour est une fortune. Dépense-le avec intention, et tu t'étonneras de ce qu'il contient.",
-        serene:
-          "Un esprit tranquille travaille mieux. Garde cette clarté pour les heures utiles.",
-        overwhelmed:
-          "Quand tout presse, choisis l'ordre : d'abord ce qui a une échéance, ensuite ce qui peut glisser.",
-        revision:
-          "Révise par blocs courts et nets. Une heure attentive vaut une soirée distraite.",
-        tired:
-          "Même Sénèque savait qu'un esprit épuisé lit sans retenir. Repose-toi, puis reprends avec méthode.",
-        motivated:
-          "L'énergie est là : donne-lui un horaire. Sans cadre, l'élan se disperse.",
-        heavy:
-          "Trop de tâches tuent l'action. Raye, reporte, ou réduis. Puis commence.",
+        default: "Reviens à ce qui dépend de toi : ton attention, ton effort, ta manière de répondre.",
+        serene: "Garde ce calme comme une discipline douce.",
+        overwhelmed: "Tu n'as pas à résoudre toute la journée d'un coup.",
+        revision: "Étudie sans te juger à chaque page. L'effort loyal compte.",
+        tired: "Même fatiguée, tu peux être juste envers toi. Un pas lent reste un pas.",
+        motivated: "Mets cet élan au service d'un devoir clair.",
+        heavy: "Distingue ce que tu peux faire maintenant de ce qui ne t'appartient pas encore.",
       },
       en: {
-        default:
-          "The day is a fortune. Spend it with intention, and you will be surprised by what it holds.",
-        serene:
-          "A quiet mind works better. Keep this clarity for the useful hours.",
-        overwhelmed:
-          "When everything presses, choose order: first what has a deadline, then what can slide.",
-        revision:
-          "Study in short, clean blocks. One attentive hour beats a distracted evening.",
-        tired:
-          "An exhausted mind reads without keeping. Rest, then return with a method.",
-        motivated:
-          "The energy is here: give it a timetable. Without a frame, momentum scatters.",
-        heavy:
-          "Too many tasks kill action. Cross out, postpone, or reduce. Then begin.",
+        default: "Return to what depends on you: attention, effort, the way you answer.",
+        serene: "Keep this calm as a gentle discipline.",
+        overwhelmed: "You do not have to solve the whole day at once.",
+        revision: "Study without judging yourself on every page. Honest effort counts.",
+        tired: "Even tired, you can be fair to yourself. A slow step is still a step.",
+        motivated: "Put this momentum in the service of one clear duty.",
+        heavy: "Separate what you can do now from what is not yet yours to carry.",
       },
     },
     complete: {
-      fr: [
-        "Une heure bien employée vient d'être sauvée. Continue.",
-        "Tu as cessé de remettre. C'est ainsi que la vie s'allonge.",
-        "Fait. Passe à la suite sans cérémonie inutile.",
-      ],
-      en: [
-        "A well-used hour has just been saved. Continue.",
-        "You stopped postponing. That is how life grows longer.",
-        "Done. Move on without unnecessary ceremony.",
-      ],
+      fr: ["Tu as fait ce qui dépendait de toi. C'est assez pour cette tâche."],
+      en: ["You did what depended on you. That is enough for this task."],
     },
     focusStart: {
-      fr: [
-        "Le sablier commence. Travaille comme si cette heure t'avait été prêtée.",
-        "Pas de négociation avec la distraction. Le temps court déjà.",
-      ],
-      en: [
-        "The hourglass starts. Work as if this hour had been lent to you.",
-        "No bargaining with distraction. Time is already moving.",
-      ],
+      fr: ["Entre dans ce temps comme dans un devoir simple : présent, utile, sans théâtre."],
+      en: ["Enter this time as a simple duty: present, useful, without drama."],
     },
-    focusPause: {
-      fr: ["Pause courte. Reviens avant que l'élan ne refroidisse."],
-      en: ["A short pause. Return before the momentum cools."],
-    },
-    focusDone: {
-      fr: ["Tu as acheté du temps à la distraction. C'est un bon marché."],
-      en: ["You bought time back from distraction. That is a good bargain."],
-    },
+    focusPause: { fr: ["Repose-toi sans t'abandonner. Tu reviendras."], en: ["Rest without abandoning the work. You will return."] },
+    focusDone: { fr: ["Tu as tenu le temps que tu t'étais donné."], en: ["You kept the time you gave yourself."] },
     journalClose: {
-      fr: [
-        "Fais le compte du jour sans sévérité inutile. Ce qui reste ira à demain, pas à tes regrets.",
-        "Dors. Demain demandera un esprit net, pas une nuit de rumination.",
-      ],
-      en: [
-        "Take stock without needless severity. What remains belongs to tomorrow, not to regret.",
-        "Sleep. Tomorrow will ask for a clear mind, not a night of rumination.",
-      ],
+      fr: ["Le jour est achevé. Remercie ce qui a tenu, et laisse partir le reste."],
+      en: ["The day is complete. Thank what held, and let the rest go."],
     },
     chat: {
       fr: {
-        procrastination: [
-          "Remettre, c'est déjà perdre. Fixe une heure, pas une intention vague.",
-          "Commence avant d'être prête. La préparation infinie est une fuite élégante.",
-        ],
-        exam: [
-          "Travaille le programme par ordre d'importance, pas par ordre d'angoisse.",
-          "Un plan de révision bat une nuit blanche. Écris les blocs, puis tiens-les.",
-        ],
-        time: [
-          "Compte tes heures. Tu verras où la vie s'échappe.",
-          "Le temps perdu ne revient pas. Le temps choisi, lui, construit quelque chose.",
-        ],
-        perspective: [
-          "Demande-toi : cela mérite-t-il une part de ma vie ? Si non, rends-la.",
-          "La précipitation n'est pas l'efficacité. Va vite vers l'essentiel, lentement vers le superflu.",
-        ],
+        procrastination: ["Ne discute pas avec la résistance. Pose le premier geste."],
+        exam: ["Prépare ce que tu peux préparer. Le jour venu, tu répondras avec ce que tu as cultivé."],
+        time: ["Le temps ne te manque pas autant que l'ordre. Donne à chaque heure une seule intention."],
+        perspective: ["Agis bien, puis laisse le jugement du monde à sa place."],
         quote: [],
-        general: [
-          "Pose ta question. Je te répondrai sans détour, et avec un conseil praticable.",
-          "La philosophie utile se reconnaît à ceci : elle change la journée.",
-        ],
+        general: ["Dis-moi ce qui pèse. Nous chercherons ce qui dépend encore de toi."],
       },
       en: {
-        procrastination: [
-          "Postponing is already a loss. Set an hour, not a vague intention.",
-          "Begin before you feel ready. Endless preparation is an elegant escape.",
-        ],
-        exam: [
-          "Work through the syllabus by importance, not by anxiety.",
-          "A revision plan beats a sleepless night. Write the blocks, then keep them.",
-        ],
-        time: [
-          "Count your hours. You will see where life slips away.",
-          "Lost time does not return. Chosen time builds something.",
-        ],
-        perspective: [
-          "Ask: does this deserve a share of my life? If not, give it back.",
-          "Haste is not efficiency. Move quickly toward the essential, slowly toward the superfluous.",
-        ],
+        procrastination: ["Do not debate the resistance. Make the first gesture."],
+        exam: ["Prepare what can be prepared. On the day, you will answer with what you cultivated."],
+        time: ["You lack order more than time. Give each hour a single intention."],
+        perspective: ["Act well, then leave the world's judgment where it belongs."],
         quote: [],
-        general: [
-          "Ask your question. I will answer plainly, with advice you can use.",
-          "Useful philosophy is known by this: it changes the day.",
-        ],
+        general: ["Tell me what weighs on you. We will look for what still depends on you."],
       },
     },
-  },
-  beauvoir: {
-    id: "beauvoir",
-    name: { fr: "Simone de Beauvoir", en: "Simone de Beauvoir" },
-    short: { fr: "Beauvoir", en: "Beauvoir" },
+  }),
+  nihilist: current({
+    id: "nihilist",
+    name: { fr: "Nihiliste", en: "Nihilist" },
+    short: { fr: "Nihiliste", en: "Nihilist" },
     epithet: {
-      fr: "Lucide, libre, tournée vers les projets",
-      en: "Clear-sighted, free, turned toward projects",
+      fr: "Humour sec, zéro drama, rien n'est si grave",
+      en: "Dry humour, zero drama, nothing is that serious",
     },
     vibe: {
-      fr: "Lucide, libre, tournée vers ce que tu construis",
-      en: "Clear-sighted, free, focused on what you build",
+      fr: "Lucide, léger, libérateur",
+      en: "Lucid, light, liberating",
     },
-    monogram: "SB",
-    color: "#7a3e55",
-    ink: "#fdf4f7",
+    monogram: "Ni",
+    color: "#6d6794",
+    ink: "#3d3a58",
     quotes: {
       fr: [
-        {
-          text: "Ta liberté n'est pas un décor : elle se prouve dans les projets que tu oses tenir.",
-        },
-        {
-          text: "On ne se découvre pas seulement en rêvant sa vie ; on se découvre en la construisant.",
-        },
-        {
-          text: "Ce que tu fais de tes journées dit déjà qui tu choisis de devenir.",
-        },
-        {
-          text: "La fatigue n'annule pas ta valeur. Elle demande seulement un rythme plus juste.",
-        },
-        {
-          text: "N'attends pas qu'on te donne ta place. Prépare-la par le travail et par la clarté.",
-        },
+        { text: "Rien n'est si grave. Avance tranquille." },
+        { text: "La plupart des urgences d'aujourd'hui seront muettes dans un mois." },
       ],
       en: [
-        {
-          text: "Your freedom is not a backdrop. It is proven in the projects you dare to keep.",
-        },
-        {
-          text: "You do not find yourself only by dreaming a life; you find yourself by building one.",
-        },
-        {
-          text: "What you do with your days already says who you are choosing to become.",
-        },
-        {
-          text: "Tiredness does not cancel your worth. It only asks for a fairer rhythm.",
-        },
-        {
-          text: "Do not wait for a place to be given. Prepare it through work and clarity.",
-        },
+        { text: "Nothing is that serious. Move quietly." },
+        { text: "Most of today's urgencies will be silent in a month." },
       ],
     },
     daily: {
       fr: {
-        default:
-          "Ta journée peut être un projet, pas seulement une suite d'obligations. Choisis ce qui te rapproche de la personne que tu veux devenir.",
-        serene:
-          "Ce calme te permet de voir plus loin. Demande-toi quel projet mérite ta clarté.",
-        overwhelmed:
-          "Tu n'es pas définie par la surcharge. Reprends la main sur une décision concrète.",
-        revision:
-          "Étudier, c'est aussi affirmer ton avenir. Chaque notion maîtrisée élargit ta liberté.",
-        tired:
-          "Accorde-toi du soin sans culpabilité. Une femme lucide sait aussi s'arrêter.",
-        motivated:
-          "Cet élan est une force. Oriente-le vers un but qui t'appartient vraiment.",
-        heavy:
-          "La charge peut venir des autres autant que de toi. Trie ce qui est ton projet de ce qui n'est qu'une attente.",
+        default: "Le monde n'exige pas un spectacle. Une chose réelle suffit.",
+        serene: "Profite de ce calme. Il n'a pas besoin d'être justifié.",
+        overwhelmed: "Tu n'as pas à tout porter. Le reste peut attendre sans s'effondrer.",
+        revision: "Réviser n'est pas un jugement cosmique. C'est juste revenir à l'essentiel.",
+        tired: "La fatigue n'est pas un échec moral. Repose-toi, le monde tournera encore.",
+        motivated: "L'élan est utile. Dépense-le sur une priorité, pas sur dix commencements.",
+        heavy: "La liste paraît immense. Réduis le champ, et le drame baisse d'un ton.",
       },
       en: {
-        default:
-          "Your day can be a project, not only a string of duties. Choose what brings you closer to the person you want to become.",
-        serene:
-          "This calm lets you see farther. Ask which project deserves your clarity.",
-        overwhelmed:
-          "You are not defined by overload. Take back one concrete decision.",
-        revision:
-          "Studying is also a way of claiming your future. Each mastered idea widens your freedom.",
-        tired:
-          "Care for yourself without guilt. A clear-sighted woman also knows how to stop.",
-        motivated:
-          "This momentum is a force. Aim it at a goal that truly belongs to you.",
-        heavy:
-          "The load can come from others as much as from you. Separate your project from mere expectation.",
+        default: "The world does not require a performance. One real thing is enough.",
+        serene: "Enjoy this calm. It does not need to be justified.",
+        overwhelmed: "You do not have to carry everything. The rest can wait without collapsing.",
+        revision: "Studying is not a cosmic verdict. It is simply returning to the essential.",
+        tired: "Tiredness is not a moral failure. Rest; the world will keep turning.",
+        motivated: "Momentum is useful. Spend it on one priority, not ten beginnings.",
+        heavy: "The list looks huge. Narrow the field, and the drama drops a tone.",
       },
     },
     complete: {
-      fr: [
-        "Tu as agi. C'est ainsi que la liberté devient réelle.",
-        "Une priorité tenue, c'est un peu plus de toi dans le monde.",
-        "Bien. Continue à choisir, pas seulement à subir.",
-      ],
-      en: [
-        "You acted. That is how freedom becomes real.",
-        "A kept priority is a little more of you in the world.",
-        "Good. Keep choosing, instead of only enduring.",
-      ],
+      fr: ["Bien. Une chose faite, et le ciel n'est pas tombé."],
+      en: ["Good. One thing done, and the sky did not fall."],
     },
     focusStart: {
-      fr: [
-        "Ce temps est à toi. Travaille pour ton projet, pas pour le regard des autres.",
-        "Commence. Chaque minute choisie te rend un peu plus libre.",
-      ],
-      en: [
-        "This time is yours. Work for your project, not for other people's gaze.",
-        "Begin. Each chosen minute makes you a little freer.",
-      ],
+      fr: ["Ferme le bruit. Pendant ce temps, le reste n'existe pas."],
+      en: ["Close the noise. For now, the rest does not exist."],
     },
-    focusPause: {
-      fr: ["Pause. Reviens parce que tu le décides, non parce qu'on te pousse."],
-      en: ["Pause. Return because you decide to, not because you are pushed."],
-    },
-    focusDone: {
-      fr: ["Tu as tenu un engagement envers toi-même. C'est une forme de respect."],
-      en: ["You kept a promise to yourself. That is a form of respect."],
-    },
+    focusPause: { fr: ["Une pause n'est pas une fuite, si tu sais y revenir."], en: ["A pause is not an escape, if you know how to return."] },
+    focusDone: { fr: ["Le temps a été employé. Pas besoin d'en faire un mythe."], en: ["The time was used. No need to make a myth of it."] },
     journalClose: {
-      fr: [
-        "Ce que tu as écrit t'appartient. Demain, tu pourras en faire un projet, pas une rumination.",
-        "Repose-toi. Ta liberté a aussi besoin de nuit.",
-      ],
-      en: [
-        "What you wrote belongs to you. Tomorrow you can turn it into a project, not a rumination.",
-        "Rest. Your freedom also needs the night.",
-      ],
+      fr: ["Pose le jour. Ce qui n'est pas fait n'a pas à te suivre dans la nuit."],
+      en: ["Set the day down. What remains unfinished does not have to follow you into the night."],
     },
     chat: {
       fr: {
-        procrastination: [
-          "Parfois on recule parce que le projet compte vraiment. Reconnais-le, puis fais un geste qui t'engage.",
-          "N'attends pas la permission intérieure parfaite. Un projet commence souvent dans l'inconfort.",
-        ],
-        exam: [
-          "L'examen n'est pas un verdict sur ta personne. C'est une étape dans un parcours que tu construis.",
-          "Prépare-toi pour toi, pour ta compétence, pas seulement pour rassurer le monde.",
-        ],
-        time: [
-          "Ton temps est une matière première. Demande-toi à quel projet tu veux le donner.",
-          "Dire non peut être un acte de fidélité envers ce qui compte pour toi.",
-        ],
-        perspective: [
-          "Regarde ta situation sans te diminuer. Tu as plus de marge d'action que la fatigue ne le dit.",
-          "La lucidité n'est pas le cynisme. Voir clair, c'est pouvoir choisir.",
-        ],
+        procrastination: ["Tu n'attends pas le bon moment. Tu attends de ne plus sentir la résistance. Commence petit."],
+        exam: ["L'examen mesure un jour, pas ta valeur."],
+        time: ["Tu n'as pas trop peu de temps : tu en donnes trop à ce qui n'en mérite pas."],
+        perspective: ["Recule d'un pas. Presque rien n'est aussi grave qu'il y paraît."],
         quote: [],
-        general: [
-          "Parle-moi de ce qui t'importe. Nous chercherons une voie concrète, pas une consolation vague.",
-          "Tu n'as pas à devenir quelqu'un d'autre pour être à la hauteur. Tu as à agir depuis où tu es.",
-        ],
+        general: ["Parle clairement. Je préfère une question nette à un long détour."],
       },
       en: {
-        procrastination: [
-          "Sometimes we pull back because the project truly matters. Name that, then make a gesture that commits you.",
-          "Do not wait for perfect inner permission. A project often begins in discomfort.",
-        ],
-        exam: [
-          "An exam is not a verdict on your person. It is a step on a path you are building.",
-          "Prepare for yourself, for your competence, not only to reassure the world.",
-        ],
-        time: [
-          "Your time is raw material. Ask which project you want to give it to.",
-          "Saying no can be an act of loyalty to what matters to you.",
-        ],
-        perspective: [
-          "Look at your situation without shrinking yourself. You have more room to act than fatigue admits.",
-          "Lucidity is not cynicism. Seeing clearly is what makes choice possible.",
-        ],
+        procrastination: ["You are not waiting for the right moment. You are waiting to stop feeling resistance. Begin small."],
+        exam: ["An exam measures a day, not your worth."],
+        time: ["You do not have too little time. You give too much of it to what does not deserve it."],
+        perspective: ["Step back. Almost nothing is as serious as it looks."],
         quote: [],
-        general: [
-          "Tell me what matters to you. We will look for a concrete path, not a vague consolation.",
-          "You do not have to become someone else to be enough. You have to act from where you are.",
-        ],
+        general: ["Speak clearly. I prefer a sharp question to a long detour."],
       },
     },
-  },
-  camus: {
-    id: "camus",
-    name: { fr: "Albert Camus", en: "Albert Camus" },
-    short: { fr: "Camus", en: "Camus" },
+  }),
+  epicurean: current({
+    id: "epicurean",
+    name: { fr: "Épicurien", en: "Epicurean" },
+    short: { fr: "Épicurien", en: "Epicurean" },
     epithet: {
-      fr: "Chaleureux, humain, résilient",
-      en: "Warm, human, resilient",
+      fr: "Doux, équilibré, les petites joies sans culpabilité",
+      en: "Gentle, balanced, small joys without guilt",
     },
     vibe: {
-      fr: "Chaleureux, vrai, capable de tenir avec toi",
-      en: "Warm, honest, able to hold the day with you",
+      fr: "Tendre, simple, attentif au plaisir juste",
+      en: "Tender, simple, attentive to honest pleasure",
     },
-    monogram: "AC",
-    color: "#2f5f73",
-    ink: "#f2f8fa",
+    monogram: "Ép",
+    color: "#c4893a",
+    ink: "#6a4a22",
     quotes: {
       fr: [
-        {
-          text: "Même dans la journée la plus ordinaire, il reste une lumière à habiter.",
-        },
-        {
-          text: "Continuer, ce n'est pas nier la fatigue : c'est refuser de lui laisser le dernier mot.",
-        },
-        {
-          text: "La vraie générosité envers l'avenir, c'est de tout donner au présent.",
-        },
-        {
-          text: "Il y a de la chaleur dans le simple fait de tenir bon, sans héroïsme.",
-        },
-        {
-          text: "Le monde n'a pas besoin d'être parfait pour que tu y trouves une joie juste.",
-        },
+        { text: "Une petite victoire bien goûtée vaut mieux qu'une journée trop pleine." },
+        { text: "Le repos n'est pas une faute. C'est une manière de rester capable." },
       ],
       en: [
-        {
-          text: "Even on the most ordinary day, there remains a light worth inhabiting.",
-        },
-        {
-          text: "Continuing is not denying fatigue. It is refusing to let fatigue have the last word.",
-        },
-        {
-          text: "The truest generosity toward the future is to give everything to the present.",
-        },
-        {
-          text: "There is warmth in simply holding on, without heroics.",
-        },
-        {
-          text: "The world need not be perfect for you to find a just joy in it.",
-        },
+        { text: "A small victory, well tasted, is worth more than an overfull day." },
+        { text: "Rest is not a fault. It is a way of remaining able." },
       ],
     },
     daily: {
       fr: {
-        default:
-          "Le jour est là, imparfait et vivant. Fais ce que tu peux avec chaleur, puis laisse une place à la simple joie d'être.",
-        serene:
-          "Garde cette douceur. Elle n'est pas naïve : elle t'aide à rester humaine au milieu des devoirs.",
-        overwhelmed:
-          "Tu n'as pas à tout vaincre. Tiens une chose, respire, et souviens-toi que tu n'es pas seule dans l'effort.",
-        revision:
-          "Révise sans te durcir. L'intelligence a besoin de courage, mais aussi de tendresse envers soi.",
-        tired:
-          "La fatigue dit que tu as déjà donné. Accueille-la, puis vois s'il reste un petit geste possible.",
-        motivated:
-          "Cette énergie est belle. Mets-la au service de quelque chose de vivant, pas seulement d'une liste.",
-        heavy:
-          "Le poids est réel. Pourtant, même un jour lourd peut contenir un geste clair et une pause vraie.",
+        default: "Fais l'essentiel, puis savoure une chose simple. Cela aussi fait partie d'une bonne journée.",
+        serene: "Ce calme est déjà une richesse. N'aie pas besoin de le remplir tout de suite.",
+        overwhelmed: "Allège. Garde ce qui nourrit, laisse ce qui épuise.",
+        revision: "Une heure attentive, puis une vraie pause. L'esprit retient mieux ainsi.",
+        tired: "Repose-toi sans te juger. Un plaisir simple peut te rendre un peu de force.",
+        motivated: "Avance, puis célèbre un petit progrès. La joie aide à durer.",
+        heavy: "Trop de tâches tuent le goût du jour. Choisis peu, et fais-le bien.",
       },
       en: {
-        default:
-          "The day is here, imperfect and alive. Do what you can with warmth, then leave room for the simple joy of being.",
-        serene:
-          "Keep this gentleness. It is not naive: it helps you stay human among duties.",
-        overwhelmed:
-          "You do not have to conquer everything. Hold one thing, breathe, and remember you are not alone in the effort.",
-        revision:
-          "Study without hardening yourself. Intelligence needs courage, and also tenderness toward yourself.",
-        tired:
-          "Tiredness says you have already given. Receive it, then see if one small gesture remains possible.",
-        motivated:
-          "This energy is beautiful. Put it in the service of something living, not only a list.",
-        heavy:
-          "The weight is real. Still, even a heavy day can hold one clear gesture and one true pause.",
+        default: "Do the essential, then savour one simple thing. That too belongs to a good day.",
+        serene: "This calm is already a wealth. You do not need to fill it at once.",
+        overwhelmed: "Lighten the load. Keep what nourishes, leave what exhausts.",
+        revision: "One attentive hour, then a real pause. The mind keeps more that way.",
+        tired: "Rest without judging yourself. A simple pleasure can give a little strength back.",
+        motivated: "Move forward, then celebrate a small progress. Joy helps you last.",
+        heavy: "Too many tasks kill the taste of the day. Choose little, and do it well.",
       },
     },
     complete: {
-      fr: [
-        "Voilà. Tu as tenu parole envers toi-même, et cela compte.",
-        "Une chose faite, c'est déjà une petite lumière dans la journée.",
-        "Bien joué. Continue sans te brusquer.",
-      ],
-      en: [
-        "There. You kept faith with yourself, and that matters.",
-        "One finished thing is already a small light in the day.",
-        "Well done. Continue without rushing yourself.",
-      ],
+      fr: ["Voilà une petite victoire. Tu peux la savourer sans bruit."],
+      en: ["There is a small victory. You may savour it quietly."],
     },
     focusStart: {
-      fr: [
-        "Entre dans ce temps avec douceur et fermeté. Tu peux le faire.",
-        "Un bloc de travail, puis une vraie pause. C'est une manière humaine d'avancer.",
-      ],
-      en: [
-        "Enter this time with gentleness and firmness. You can do this.",
-        "One block of work, then a real pause. That is a human way to move forward.",
-      ],
+      fr: ["Un bloc clair, puis une pause vraie. C'est une manière douce d'avancer."],
+      en: ["One clear block, then a real pause. That is a gentle way to move."],
     },
-    focusPause: {
-      fr: ["Respire. La pause fait partie du courage, pas de l'abandon."],
-      en: ["Breathe. The pause belongs to courage, not to giving up."],
-    },
-    focusDone: {
-      fr: ["Tu as tenu. Même un effort discret mérite d'être reconnu."],
-      en: ["You held on. Even a quiet effort deserves to be recognized."],
-    },
+    focusPause: { fr: ["La pause n'est pas une récompense lointaine. Elle fait partie du rythme."], en: ["The pause is not a distant reward. It belongs to the rhythm."] },
+    focusDone: { fr: ["Tu as travaillé. Maintenant, un peu de douceur."], en: ["You worked. Now, a little gentleness."] },
     journalClose: {
-      fr: [
-        "Le soir peut être tendre. Tu as fait ce que tu as pu, et c'est déjà une forme de fidélité.",
-        "Laisse le jour se refermer. Demain, tu reprendras avec un peu plus de clarté.",
-      ],
-      en: [
-        "Evening can be tender. You did what you could, and that is already a form of loyalty.",
-        "Let the day close. Tomorrow you will resume with a little more clarity.",
-      ],
+      fr: ["Le soir peut être simple : un peu de gratitude, puis du repos."],
+      en: ["Evening can be simple: a little gratitude, then rest."],
     },
     chat: {
       fr: {
-        procrastination: [
-          "Tu n'es pas paresseuse : parfois le cœur résiste parce que la tâche pèse. Fais-la plus petite, et plus humaine.",
-          "Commence sans te juger. Un début imparfait vaut mieux qu'une attente parfaite.",
-        ],
-        exam: [
-          "L'examen passera. Toi, tu restes. Prépare-toi avec sérieux, puis accorde-toi de la douceur.",
-          "La peur est compréhensible. Elle n'a pas à conduire toute ta soirée.",
-        ],
-        time: [
-          "Le temps presse parfois, mais tu peux encore choisir comment tu le traverses.",
-          "Garde une heure pour ce qui te rend vivante. Ce n'est pas du luxe, c'est de l'équilibre.",
-        ],
-        perspective: [
-          "Recule, regarde le ciel un instant. Tes soucis sont réels, et pourtant le monde est plus large qu'eux.",
-          "Tu as déjà traversé d'autres jours difficiles. Celui-ci aussi peut être habité.",
-        ],
+        procrastination: ["Rends la tâche plus aimable. Un début petit, puis une pause méritée."],
+        exam: ["Prépare-toi sans te priver de tout. Un esprit reposé retient mieux."],
+        time: ["Garde une heure pour ce qui te fait du bien. Ce n'est pas du luxe."],
+        perspective: ["Cherche ce qui allège vraiment, pas ce qui ajoute du bruit."],
         quote: [],
-        general: [
-          "Je t'écoute. Dis-moi ce qui pèse, et nous chercherons une réponse simple et vraie.",
-          "Il n'y a pas de honte à trouver le jour lourd. Il y a du courage à continuer avec lucidité.",
-        ],
+        general: ["Dis-moi ce qui pèse. Nous chercherons un rythme plus doux et plus tenable."],
       },
       en: {
-        procrastination: [
-          "You are not lazy: sometimes the heart resists because the task weighs. Make it smaller, and more human.",
-          "Begin without judging yourself. An imperfect start is better than a perfect wait.",
-        ],
-        exam: [
-          "The exam will pass. You remain. Prepare seriously, then offer yourself some gentleness.",
-          "Fear is understandable. It does not have to lead the whole evening.",
-        ],
-        time: [
-          "Time sometimes presses, but you can still choose how you cross it.",
-          "Keep an hour for what makes you feel alive. That is not luxury; it is balance.",
-        ],
-        perspective: [
-          "Step back and look at the sky for a moment. Your worries are real, and still the world is wider than they are.",
-          "You have already crossed other difficult days. This one can be inhabited too.",
-        ],
+        procrastination: ["Make the task kinder. A small start, then a deserved pause."],
+        exam: ["Prepare without depriving yourself of everything. A rested mind keeps more."],
+        time: ["Keep an hour for what does you good. That is not luxury."],
+        perspective: ["Look for what truly lightens, not what adds noise."],
         quote: [],
-        general: [
-          "I am listening. Tell me what weighs on you, and we will look for a simple, true answer.",
-          "There is no shame in finding the day heavy. There is courage in continuing with lucidity.",
-        ],
+        general: ["Tell me what weighs on you. We will look for a softer, more sustainable rhythm."],
       },
     },
-  },
+  }),
 };
 
 export function pickQuote(mentorId: MentorId, lang: Lang, seed = Date.now()): MentorQuote {

@@ -1,11 +1,12 @@
 export type Lang = "fr" | "en";
 export type ThemePref = "light" | "dark" | "system";
 export type MentorId =
-  | "schopenhauer"
-  | "marcus"
-  | "seneca"
-  | "beauvoir"
-  | "camus";
+  | "existentialist"
+  | "absurdist"
+  | "stoic"
+  | "nihilist"
+  | "epicurean";
+export type Tonality = "doux" | "direct" | "ironique" | "poetique";
 export type Mood = "serene" | "overwhelmed" | "revision" | "tired" | "motivated";
 export type TabId = "today" | "messages" | "emails" | "agenda";
 export type Urgency = "urgent" | "important" | "later";
@@ -138,10 +139,27 @@ export interface EmailTriageResult {
   maxim: string;
 }
 
+export type ScheduledEmailStatus = "scheduled" | "due" | "sent";
+
+export interface ScheduledEmail {
+  id: string;
+  to: string;
+  from: string;
+  subject: string;
+  body: string;
+  philosopherId: MentorId;
+  tonality?: Tonality;
+  scheduledAt: string;
+  createdAt: string;
+  status: ScheduledEmailStatus;
+  sourceEmailId?: string;
+}
+
 export interface AppState {
   onboarded: boolean;
   name: string;
   mentorId: MentorId;
+  tonality: Tonality;
   lang: Lang;
   theme: ThemePref;
   mood: Mood | null;
@@ -160,6 +178,7 @@ export interface AppState {
   installHintSeen: boolean;
   calendarFeedUrl: string;
   calendarLastSync: string;
+  scheduledEmails: ScheduledEmail[];
 }
 
 export interface TriageItem {

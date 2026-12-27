@@ -16,6 +16,7 @@ import {
   fetchGoogleGmail,
   fetchGoogleStatus,
   replaceGoogleEvents,
+  sendGoogleGmail,
   type GmailInboxMessage,
   type GoogleStatus,
 } from "@/lib/google-client";
@@ -26,6 +27,11 @@ interface GoogleContextValue {
   refreshStatus: () => Promise<GoogleStatus>;
   syncCalendar: () => Promise<{ ok: boolean; count: number }>;
   loadGmail: () => Promise<{ ok: true; emails: GmailInboxMessage[] } | { ok: false; error: string }>;
+  sendEmail: (payload: {
+    to: string;
+    subject: string;
+    body: string;
+  }) => Promise<{ ok: true; id: string } | { ok: false; error: string; needsReconnect?: boolean }>;
   disconnect: () => Promise<boolean>;
 }
 
@@ -88,6 +94,20 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
+  const sendEmail = useCallback(
+    async (payload: { to: string; subject: string; body: string }) => {
+      const result = await sendGoogleGmail(payload);
+      if (!result.ok && result.error === "not_connected") {
+        setStatus((prev) => ({ ...prev, connected: false, email: undefined, name: undefined, canSend: false }));
+      }
+      if (!result.ok && result.needsReconnect) {
+        setStatus((prev) => ({ ...prev, canSend: false }));
+      }
+      return result;
+    },
+    [],
+  );
+
   const disconnect = useCallback(async () => {
     const ok = await disconnectGoogle();
     if (ok) {
@@ -98,8 +118,8 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
   }, [patch]);
 
   const value = useMemo(
-    () => ({ ready, status, refreshStatus, syncCalendar, loadGmail, disconnect }),
-    [ready, status, refreshStatus, syncCalendar, loadGmail, disconnect],
+    () => ({ ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect }),
+    [ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect],
   );
 
   return <GoogleContext.Provider value={value}>{children}</GoogleContext.Provider>;

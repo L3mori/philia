@@ -11,6 +11,9 @@ import { getClientState } from "@/lib/store";
 import type { ChatMessage, MentorId } from "@/lib/types";
 import { ActionCards } from "../ActionCards";
 import { PhilosopherAvatar } from "../PhilosopherAvatar";
+import { ChevronLeft, Send } from "lucide-react";
+import { Icon } from "../icons";
+import { TonalityPicker } from "../TonalityPicker";
 import { GhostButton } from "../ui";
 
 export function MessagesTab({
@@ -68,6 +71,7 @@ export function MessagesTab({
       philosopherId: mentorId,
       messages: history.map((message) => ({ role: message.role, text: message.text })),
       language: current.lang,
+      tonality: current.tonality,
       clientContext: {
         name: current.name,
         tasks: current.tasks,
@@ -137,7 +141,7 @@ export function MessagesTab({
                       </span>
                     </span>
                     <span className="mt-0.5 block truncate text-sm text-muted">
-                      {last?.text || mentor.vibe[lang]}
+                      {last?.text || mentor.epithet[lang]}
                     </span>
                   </span>
                 </button>
@@ -153,16 +157,24 @@ export function MessagesTab({
   const thread = state.chats[threadId] ?? [];
 
   return (
-    <div className="fade-in flex min-h-[calc(100dvh-88px)] flex-col px-4 pb-28">
+    <div className="fade-in flex min-h-dvh flex-col px-4 pb-4">
       <div className="mb-3 flex items-center gap-3">
-        <GhostButton className="min-w-11 px-3" onClick={() => onOpenThread(null)}>
-          ←
+        <GhostButton className="min-w-11 px-3" onClick={() => onOpenThread(null)} aria-label={t(lang, "back")}>
+          <Icon icon={ChevronLeft} size={20} />
         </GhostButton>
         <PhilosopherAvatar mentorId={threadId} size={40} />
         <div className="min-w-0">
           <p className="font-semibold">{mentor.short[lang]}</p>
-          <p className="truncate text-sm text-muted">{busy ? t(lang, "typing") : mentor.vibe[lang]}</p>
+          <p className="truncate text-sm text-muted">{busy ? t(lang, "typing") : mentor.epithet[lang]}</p>
         </div>
+      </div>
+
+      <div className="mb-3">
+        <TonalityPicker
+          lang={lang}
+          value={state.tonality}
+          onChange={(tonality) => setState((prev) => ({ ...prev, tonality }))}
+        />
       </div>
 
       <div className="flex flex-1 flex-col justify-end space-y-3">
@@ -215,6 +227,7 @@ export function MessagesTab({
           }}
         />
         <button className="btn btn-primary" disabled={busy} onClick={() => void send(draft, threadId)}>
+          <Icon icon={Send} size={18} />
           {t(lang, "send")}
         </button>
       </div>

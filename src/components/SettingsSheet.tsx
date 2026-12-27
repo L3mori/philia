@@ -7,6 +7,8 @@ import { withBasePath } from "@/lib/base-path";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { Lang, MentorId } from "@/lib/types";
+import { PhilosopherAvatar } from "./PhilosopherAvatar";
+import { TonalityPicker } from "./TonalityPicker";
 import { GhostButton, PrimaryButton } from "./ui";
 
 export function SettingsSheet({
@@ -52,13 +54,24 @@ export function SettingsSheet({
           {MENTOR_ORDER.map((id) => (
             <button
               key={id}
-              className={`chip text-sm ${state.mentorId === id ? "chip-active" : ""}`}
+              className={`chip flex items-center gap-2 text-sm ${state.mentorId === id ? "chip-active" : ""}`}
               onClick={() => patch({ mentorId: id as MentorId })}
             >
+              <PhilosopherAvatar mentorId={id} size={24} />
               {MENTORS[id].short[lang]}
             </button>
           ))}
         </div>
+
+        <div className="mb-5">
+          <TonalityPicker
+            lang={lang}
+            value={state.tonality}
+            onChange={(tonality) => patch({ tonality })}
+          />
+        </div>
+
+        <p className="mb-5 text-sm leading-relaxed text-muted">{t(lang, "giftNote")}</p>
 
         {google.status.connected && (
           <GhostButton

@@ -1,4 +1,5 @@
 import { uid } from "./dates";
+import { emailBodyText } from "./email-qualify";
 import { pickQuote } from "./mentors";
 import { triageText } from "./triage";
 import type {
@@ -216,7 +217,7 @@ export function localEmailTriage(options: {
       from: mail.from,
       subject: mail.subject,
       category,
-      summary: mail.body.replace(/\s+/g, " ").trim().slice(0, 220),
+      summary: (emailBodyText(mail.body) || mail.body.replace(/\s+/g, " ").trim()).slice(0, 220),
       deadline: date,
       nextStep: nextStepFor(
         category,

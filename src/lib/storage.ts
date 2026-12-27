@@ -1,13 +1,16 @@
 import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
-import type { AppState, ChatMessage, MentorId, Task } from "./types";
+import { MENTOR_ORDER, resolveMentorId } from "./mentors";
+import { isTonality } from "./tonality";
+import type { AppState, ChatMessage, MentorId, ScheduledEmail, Task } from "./types";
 
 export const STORAGE_KEY = "philia-v1";
 
 export const DEFAULT_STATE: AppState = {
   onboarded: false,
   name: "",
-  mentorId: "schopenhauer",
+  mentorId: "stoic",
+  tonality: "doux",
   lang: "fr",
   theme: "system",
   mood: null,
@@ -31,15 +34,10 @@ export const DEFAULT_STATE: AppState = {
   installHintSeen: false,
   calendarFeedUrl: "",
   calendarLastSync: "",
+  scheduledEmails: [],
 };
 
-const MENTORS: MentorId[] = [
-  "schopenhauer",
-  "marcus",
-  "seneca",
-  "beauvoir",
-  "camus",
-];
+const LEGACY_IDS = ["schopenhauer", "marcus", "seneca", "beauvoir", "camus"] as const;
 
 function migrateTasks(parsed: Partial<AppState>): Task[] {
   if (Array.isArray(parsed.tasks) && parsed.tasks.length > 0) {
@@ -63,13 +61,38 @@ function migrateTasks(parsed: Partial<AppState>): Task[] {
   }));
 }
 
+function migrateScheduled(value: unknown): ScheduledEmail[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is ScheduledEmail => Boolean(item && typeof item === "object" && "id" in item))
+    .map((item) => ({
+      id: String(item.id),
+      to: String(item.to ?? ""),
+      from: String(item.from ?? ""),
+      subject: String(item.subject ?? ""),
+      body: String(item.body ?? ""),
+      philosopherId: resolveMentorId(item.philosopherId),
+      tonality: isTonality(item.tonality) ? item.tonality : "doux",
+      scheduledAt: String(item.scheduledAt ?? ""),
+      createdAt: String(item.createdAt ?? ""),
+      status: item.status === "due" || item.status === "sent" ? item.status : "scheduled",
+      sourceEmailId: item.sourceEmailId,
+    }));
+}
+
 function migrateChats(parsed: Partial<AppState>, mentorId: MentorId): AppState["chats"] {
   const chats = emptyChats();
   const incoming = parsed.chats;
   if (incoming && typeof incoming === "object") {
-    for (const id of MENTORS) {
+    for (const id of MENTOR_ORDER) {
       const thread = incoming[id];
       if (Array.isArray(thread)) chats[id] = thread as ChatMessage[];
+    }
+    for (const legacy of LEGACY_IDS) {
+      const thread = (incoming as Record<string, ChatMessage[] | undefined>)[legacy];
+      if (!Array.isArray(thread) || thread.length === 0) continue;
+      const mapped = resolveMentorId(legacy);
+      if (chats[mapped].length === 0) chats[mapped] = thread;
     }
   }
   if (Array.isArray(parsed.chat) && parsed.chat.length > 0 && chats[mentorId].length === 0) {
@@ -84,13 +107,12 @@ export function loadState(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_STATE, focus: { ...DEFAULT_STATE.focus, date: todayKey() }, chats: emptyChats() };
     const parsed = JSON.parse(raw) as Partial<AppState>;
-    const mentorId = MENTORS.includes(parsed.mentorId as MentorId)
-      ? (parsed.mentorId as MentorId)
-      : "schopenhauer";
+    const mentorId = resolveMentorId(parsed.mentorId);
     return {
       ...DEFAULT_STATE,
       ...parsed,
       mentorId,
+      tonality: isTonality(parsed.tonality) ? parsed.tonality : "doux",
       llm: { ...DEFAULT_STATE.llm, ...parsed.llm },
       focus: { ...DEFAULT_STATE.focus, ...parsed.focus },
       prioritiesByDate: parsed.prioritiesByDate ?? {},
@@ -102,6 +124,7 @@ export function loadState(): AppState {
       journals: parsed.journals ?? [],
       chat: parsed.chat ?? [],
       chats: migrateChats(parsed, mentorId),
+      scheduledEmails: migrateScheduled(parsed.scheduledEmails),
     };
   } catch {
     return DEFAULT_STATE;

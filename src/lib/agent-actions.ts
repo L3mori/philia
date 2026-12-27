@@ -112,10 +112,10 @@ export function applyAgentActions(state: AppState, actions: AgentAction[]): AppS
 
 export function emptyChats(): AppState["chats"] {
   return {
-    schopenhauer: [],
-    marcus: [],
-    seneca: [],
-    beauvoir: [],
-    camus: [],
+    existentialist: [],
+    absurdist: [],
+    stoic: [],
+    nihilist: [],
+    epicurean: [],
   };
 }

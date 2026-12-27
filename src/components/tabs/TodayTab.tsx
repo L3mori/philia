@@ -1,13 +1,17 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { daysUntil, formatLongDate, formatShortDate, todayKey, uid } from "@/lib/dates";
 import { t } from "@/lib/i18n";
+import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { MentorId, TaskPriority } from "@/lib/types";
 import { FocusTimer } from "../FocusTimer";
 import { GoogleConnectCard } from "../GoogleConnectCard";
+import { Icon } from "../icons";
+import { PhilosopherAvatar } from "../PhilosopherAvatar";
 
 export function TodayTab({
   onToast,
@@ -100,19 +104,20 @@ export function TodayTab({
             }}
           />
           <button className="btn btn-primary shrink-0" onClick={addTask}>
+            <Icon icon={Plus} size={18} />
             {t(lang, "add")}
           </button>
         </div>
         <div className="mt-2 flex gap-2 text-sm">
           <button
-            className={`rounded-md px-2 py-1 ${revision ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "text-muted"}`}
+            className={`rounded-full px-3 py-1 transition active:scale-[0.97] ${revision ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "bg-[var(--bg-soft)] text-muted"}`}
             onClick={() => setRevision((value) => !value)}
             aria-pressed={revision}
           >
             {t(lang, "revisionTag")}
           </button>
           <button
-            className={`rounded-md px-2 py-1 ${priority === "high" ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "text-muted"}`}
+            className={`rounded-full px-3 py-1 transition active:scale-[0.97] ${priority === "high" ? "bg-[var(--ink)] font-semibold text-[var(--bg-elev)]" : "bg-[var(--bg-soft)] text-muted"}`}
             onClick={() => setPriority((value) => (value === "high" ? undefined : "high"))}
             aria-pressed={priority === "high"}
           >
@@ -133,7 +138,7 @@ export function TodayTab({
                 aria-label={t(lang, "done")}
                 aria-pressed={task.done}
               >
-                {task.done ? "✓" : ""}
+                {task.done ? <Icon icon={Check} size={16} /> : ""}
               </button>
               <div className="min-w-0 flex-1">
                 <p className={`leading-snug ${task.done ? "text-muted line-through" : ""}`}>{task.title}</p>
@@ -153,6 +158,18 @@ export function TodayTab({
       <section>
         <h2 className="section-label mb-3">{t(lang, "revisionCorner")}</h2>
         <FocusTimer lang={lang} />
+        <div className="mt-4 grid grid-cols-5 gap-1">
+          {MENTOR_ORDER.map((id) => (
+            <button
+              key={id}
+              className="flex flex-col items-center gap-1 rounded-2xl bg-[var(--bg-elev)] px-1 py-2 transition active:scale-[0.97]"
+              onClick={() => onAskPhilosopher(t(lang, "promptWiseStart"), id)}
+            >
+              <PhilosopherAvatar mentorId={id} size={36} />
+              <span className="text-center text-[10px] font-semibold leading-tight">{MENTORS[id].short[lang]}</span>
+            </button>
+          ))}
+        </div>
         <div className="mt-4 flex flex-col items-start gap-2">
           {[t(lang, "promptPlanDay"), t(lang, "promptSplitRevision"), t(lang, "promptWiseStart")].map((label) => (
             <button key={label} className="quiet-link text-left text-[0.98rem]" onClick={() => onAskPhilosopher(label)}>
