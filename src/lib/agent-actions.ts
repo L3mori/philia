@@ -90,6 +90,7 @@ export function applyAgentActions(state: AppState, actions: AgentAction[]): AppS
             done: false,
             priority: action.priority,
             due: action.due,
+            revision: /révision|revision|réviser|reviser/i.test(action.title),
           },
           ...tasks,
         ];

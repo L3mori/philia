@@ -16,10 +16,8 @@ export function PhilosopherAvatar({
       style={{
         width: size,
         height: size,
-        background: mentor.color,
-        color: mentor.ink,
-        fontSize: size > 40 ? 15 : 12,
-        borderRadius: size > 40 ? 16 : 12,
+        fontSize: size > 40 ? 14 : 12,
+        borderRadius: 10,
       }}
       aria-hidden="true"
     >

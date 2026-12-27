@@ -18,9 +18,9 @@ export function Onboarding() {
   return (
     <div className="app-shell safe-top safe-bottom flex min-h-dvh flex-col px-5 pb-8">
       <div className="mb-6 flex items-center justify-between">
-        <p className="serif text-3xl">Philia</p>
+        <p className="text-[1.35rem] font-semibold tracking-tight">Philia</p>
         <button
-          className="chip text-sm"
+          className="quiet-link text-sm"
           onClick={() => patch({ lang: lang === "fr" ? "en" : "fr" })}
         >
           {lang === "fr" ? "EN" : "FR"}
@@ -29,7 +29,7 @@ export function Onboarding() {
 
       {step === 0 && (
         <div className="fade-in flex flex-1 flex-col">
-          <h1 className="serif text-[2.2rem] leading-[1.1]">{t(lang, "welcomeTitle")}</h1>
+          <h1 className="text-[1.9rem] font-semibold leading-[1.15] tracking-tight">{t(lang, "welcomeTitle")}</h1>
           <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">{t(lang, "welcomeBody")}</p>
           <div className="mt-auto pt-8">
             <PrimaryButton className="w-full" onClick={() => setStep(1)}>
@@ -41,7 +41,7 @@ export function Onboarding() {
 
       {step === 1 && (
         <div className="fade-in flex flex-1 flex-col">
-          <h1 className="serif text-[2rem]">{t(lang, "yourName")}</h1>
+          <h1 className="text-[1.7rem] font-semibold tracking-tight">{t(lang, "yourName")}</h1>
           <input
             className="field mt-5"
             value={name}
@@ -59,7 +59,7 @@ export function Onboarding() {
 
       {step === 2 && (
         <div className="fade-in flex flex-1 flex-col">
-          <h1 className="serif text-[2rem]">{t(lang, "chooseMentor")}</h1>
+          <h1 className="text-[1.7rem] font-semibold tracking-tight">{t(lang, "chooseMentor")}</h1>
           <p className="mt-2 text-muted">{t(lang, "mentorHint")}</p>
           <div className="mt-5 flex flex-col gap-3">
             {MENTOR_ORDER.map((id) => {

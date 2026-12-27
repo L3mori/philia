@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
+import { withBasePath } from "@/lib/base-path";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { Lang, MentorId } from "@/lib/types";
@@ -24,9 +25,9 @@ export function SettingsSheet({
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30">
-      <div className="safe-bottom max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] bg-[var(--bg)] p-5 fade-in">
+      <div className="safe-bottom max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-t-2xl bg-[var(--bg)] p-5 fade-in">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="serif text-3xl">{t(lang, "settings")}</h2>
+          <h2 className="text-[1.6rem] font-semibold tracking-tight">{t(lang, "settings")}</h2>
           <GhostButton onClick={onClose}>{t(lang, "close")}</GhostButton>
         </div>
 
@@ -71,6 +72,9 @@ export function SettingsSheet({
           </GhostButton>
         )}
 
+        <a className="btn btn-ghost mb-3 w-full" href={withBasePath("/privacy")}>
+          {t(lang, "privacy")}
+        </a>
         <GhostButton className="mb-3 w-full" onClick={onInstall}>
           {t(lang, "installIphone")}
         </GhostButton>

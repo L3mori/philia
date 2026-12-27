@@ -49,7 +49,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
 
   function renderEvent(event: CalendarEvent) {
     return (
-      <li key={event.id} className="rounded-2xl bg-[var(--bg)] p-3">
+      <li key={event.id} className="py-3">
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="font-semibold">{event.title}</p>
@@ -79,7 +79,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
 
   return (
     <div className="fade-in space-y-4 px-4 pb-28">
-      <h1 className="serif text-[2.1rem]">{t(lang, "agenda")}</h1>
+      <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "agenda")}</h1>
 
       <Card>
         <GoogleConnectCard lang={lang} onToast={onToast} compact />
@@ -87,7 +87,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
 
       <Card>
         <SectionTitle>{t(lang, "todaySection")}</SectionTitle>
-        <ul className="mt-3 space-y-2">
+        <ul className="hairline-list mt-3">
           {todayEvents.length === 0 && <p className="text-sm text-muted">{t(lang, "noEvents")}</p>}
           {todayEvents.map(renderEvent)}
         </ul>
@@ -95,7 +95,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
 
       <Card>
         <SectionTitle>{t(lang, "upcomingSection")}</SectionTitle>
-        <ul className="mt-3 space-y-2">
+        <ul className="hairline-list mt-3">
           {upcoming.length === 0 && <p className="text-sm text-muted">{t(lang, "noEvents")}</p>}
           {upcoming.map(renderEvent)}
         </ul>

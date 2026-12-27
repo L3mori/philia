@@ -48,6 +48,7 @@ function asTasks(value: unknown): Task[] {
       done: Boolean(item.done),
       priority: item.priority,
       due: item.due,
+      revision: Boolean(item.revision),
     }));
 }
 

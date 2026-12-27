@@ -8,14 +8,14 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Philia",
     short_name: "Philia",
     description:
-      "Compagnon de pensée et de quotidien pour organiser ses journées, ses études et ses soirées.",
+      "Je t'aide à réussir une journée productive : tâches, révisions et conseils simples.",
     start_url: withBasePath("/"),
     scope: withBasePath("/"),
     id: withBasePath("/"),
     display: "standalone",
     orientation: "portrait",
-    background_color: "#F3EFE8",
-    theme_color: "#F3EFE8",
+    background_color: "#F7F7F8",
+    theme_color: "#F7F7F8",
     lang: "fr",
     icons: [
       {

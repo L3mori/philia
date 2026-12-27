@@ -130,8 +130,8 @@ export function EmailsTab({
   return (
     <div className="fade-in space-y-4 px-4 pb-28">
       <header className="flex items-start justify-between gap-3">
-        <h1 className="serif text-[2.1rem]">{t(lang, "emails")}</h1>
-        {mode && <span className="chip text-xs">{mode === "eve" ? t(lang, "modeEve") : t(lang, "modeLocal")}</span>}
+        <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "emails")}</h1>
+        {mode && <span className="text-xs text-muted">{mode === "eve" ? t(lang, "modeEve") : t(lang, "modeLocal")}</span>}
       </header>
 
       <Card>
@@ -161,9 +161,9 @@ export function EmailsTab({
       {google.status.connected && inbox.length > 0 && (
         <Card>
           <SectionTitle>{t(lang, "liveGmail")}</SectionTitle>
-          <ul className="mt-3 space-y-2">
+          <ul className="hairline-list mt-3">
             {inbox.map((email) => (
-              <li key={email.id} className="rounded-2xl bg-[var(--bg)] p-3">
+              <li key={email.id} className="py-3">
                 <p className="font-semibold">{email.subject || t(lang, "emailUntitled")}</p>
                 <p className="text-sm text-muted">{email.from}</p>
                 <p className="mt-1 text-sm leading-relaxed">{email.snippet}</p>
