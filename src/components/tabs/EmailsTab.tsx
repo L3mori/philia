@@ -12,6 +12,7 @@ import { formatGmailMailbox, googleConnectHref, isStaticGoogleHost } from "@/lib
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import { formatScheduleLabel } from "@/lib/schedule";
+import { acquireSendLock, releaseSendLock } from "@/lib/send-lock";
 import type { EmailTriageResult, MentorId, ScheduledEmail, TriageMode } from "@/lib/types";
 import { GoogleConnectCard } from "../GoogleConnectCard";
 import { Icon } from "../icons";
@@ -32,6 +33,7 @@ export function EmailsTab({
   const googleConnected = google.status.connected;
   const lang = state.lang;
   const fileRef = useRef<HTMLInputElement>(null);
+  const scheduledRef = useRef<HTMLDivElement>(null);
   const [raw, setRaw] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TriageMode | null>(null);
@@ -42,6 +44,7 @@ export function EmailsTab({
   const [editing, setEditing] = useState<ScheduledEmail | null>(null);
 
   const scheduled = state.scheduledEmails.filter((item) => item.status !== "sent");
+  const sendingIds = useRef(new Set<string>());
   const attention = useMemo(() => results.filter((item) => emailBucket(item.category) === "attention"), [results]);
   const waiting = useMemo(() => results.filter((item) => emailBucket(item.category) === "wait"), [results]);
   const noise = useMemo(() => results.filter((item) => emailBucket(item.category) === "noise"), [results]);
@@ -86,14 +89,27 @@ export function EmailsTab({
       return;
     }
     setBusy(true);
+    const localNow = localEmailTriage({
+      raw: mailbox,
+      lang,
+      mentorId: state.mentorId,
+      name: state.name,
+    });
+    setResults(localNow);
+    setMode("local");
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch(withBasePath("/api/email-triage"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           raw: mailbox,
           lang,
           mentorId: state.mentorId,
+          philosopherId: state.mentorId,
           name: state.name,
         }),
       });
@@ -105,13 +121,15 @@ export function EmailsTab({
         };
         if (data.ok && data.results?.length) {
           setResults(data.results);
-          setMode(data.mode === "eve" ? "eve" : "local");
+          setMode(data.mode === "local" ? "local" : "gateway");
           setBusy(false);
           return;
         }
       }
     } catch {
-      // Static hosting or a network error: stay on-device.
+      // Static hosting, timeout, or a network error: keep the on-device sort.
+    } finally {
+      window.clearTimeout(timer);
     }
     const local = await runLocal(mailbox);
     setResults(local);
@@ -180,12 +198,29 @@ export function EmailsTab({
       const rest = prev.scheduledEmails.filter((item) => item.id !== nextItem.id);
       return { ...prev, scheduledEmails: [nextItem, ...rest] };
     });
+    window.setTimeout(() => {
+      scheduledRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
   }
 
   async function sendScheduled(item: ScheduledEmail) {
+    if (item.status === "sending" || sendingIds.current.has(item.id)) return;
+    if (!acquireSendLock(item.id)) {
+      onToast(t(lang, "emailSendInFlight"));
+      return;
+    }
+    sendingIds.current.add(item.id);
     const staticHost = isStaticGoogleHost() || !google.status.liveApi;
     if (google.status.connected && google.status.canSend && !staticHost) {
+      setState((prev) => ({
+        ...prev,
+        scheduledEmails: prev.scheduledEmails.map((entry) =>
+          entry.id === item.id ? { ...entry, status: "sending" } : entry,
+        ),
+      }));
       const result = await google.sendEmail({ to: item.to, subject: item.subject, body: item.body });
+      sendingIds.current.delete(item.id);
+      releaseSendLock(item.id);
       if (result.ok) {
         setState((prev) => ({
           ...prev,
@@ -196,6 +231,12 @@ export function EmailsTab({
         onToast(t(lang, "emailSent"));
         return;
       }
+      setState((prev) => ({
+        ...prev,
+        scheduledEmails: prev.scheduledEmails.map((entry) =>
+          entry.id === item.id ? { ...entry, status: "due" } : entry,
+        ),
+      }));
       if (result.needsReconnect) {
         onToast(t(lang, "gmailSendHint"));
         return;
@@ -203,6 +244,8 @@ export function EmailsTab({
       onToast(t(lang, "emailSendFailed"));
       return;
     }
+    sendingIds.current.delete(item.id);
+    releaseSendLock(item.id);
     if (google.status.connected && !google.status.canSend && !staticHost) {
       onToast(t(lang, "gmailSendHint"));
       return;
@@ -293,13 +336,19 @@ export function EmailsTab({
       <header className="space-y-1">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "emails")}</h1>
-          {mode && <span className="text-xs text-muted">{mode === "eve" ? t(lang, "modeEve") : t(lang, "modeLocal")}</span>}
+          {mode && (
+            <span className="text-xs text-muted">
+              {busy ? t(lang, "triageRefining") : mode === "local" ? t(lang, "modeLocal") : t(lang, "modeLive")}
+            </span>
+          )}
         </div>
         <p className="text-sm leading-relaxed text-muted">{t(lang, "inboxLead")}</p>
       </header>
 
+      <div ref={scheduledRef}>
       <Card>
         <SectionTitle>{t(lang, "scheduledSends")}</SectionTitle>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{t(lang, "scheduleHonesty")}</p>
         {scheduled.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t(lang, "noScheduled")}</p>
         ) : (
@@ -313,11 +362,20 @@ export function EmailsTab({
                     <p className="truncate text-sm text-muted">{item.to}</p>
                     <p className="mt-1 text-sm">{formatScheduleLabel(item.scheduledAt, lang)}</p>
                     {item.status === "due" && <p className="mt-1 text-sm text-[var(--blush)]">{t(lang, "dueSendPrompt")}</p>}
+                    {item.status === "sending" && <p className="mt-1 text-sm text-muted">{t(lang, "sending")}</p>}
+                    {item.status === "uncertain" && (
+                      <p className="mt-1 text-sm text-[var(--blush)]">{t(lang, "uncertainSendPrompt")}</p>
+                    )}
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <SoftButton tone="sage" className="px-2 text-sm" onClick={() => void sendScheduled(item)}>
-                    {t(lang, "sendNow")}
+                  <SoftButton
+                    tone="sage"
+                    className="px-2 text-sm"
+                    disabled={item.status === "sending"}
+                    onClick={() => void sendScheduled(item)}
+                  >
+                    {item.status === "uncertain" ? t(lang, "confirmSend") : t(lang, "sendNow")}
                   </SoftButton>
                   <GhostButton
                     className="px-2 text-sm"
@@ -346,6 +404,7 @@ export function EmailsTab({
           </ul>
         )}
       </Card>
+      </div>
 
       <Card>
         <GoogleConnectCard lang={lang} onToast={onToast} compact />

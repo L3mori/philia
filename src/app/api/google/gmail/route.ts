@@ -68,11 +68,12 @@ export async function GET(request: Request) {
     let session = listed.session;
     let refreshed = live.refreshed || listed.refreshed;
     const emails: GoogleEmailMessage[] = [];
-
-    for (const id of ids) {
-      const detail = await fetchMessage(session, id);
-      session = detail.session;
-      refreshed = refreshed || detail.refreshed;
+    const details = await Promise.all(ids.map((id) => fetchMessage(session, id)));
+    for (const detail of details) {
+      if (detail.refreshed) {
+        session = detail.session;
+        refreshed = true;
+      }
       if (detail.message) emails.push(detail.message);
     }
 

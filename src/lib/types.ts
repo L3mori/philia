@@ -116,7 +116,7 @@ export interface LlmSettings {
 }
 
 export type EmailCategory = "urgent" | "studies" | "personal" | "noise";
-export type TriageMode = "eve" | "local";
+export type TriageMode = "eve" | "gateway" | "local";
 
 export interface SuggestedCalendarEvent {
   title: string;
@@ -139,7 +139,7 @@ export interface EmailTriageResult {
   maxim: string;
 }
 
-export type ScheduledEmailStatus = "scheduled" | "due" | "sent";
+export type ScheduledEmailStatus = "scheduled" | "due" | "sending" | "uncertain" | "sent";
 
 export interface ScheduledEmail {
   id: string;

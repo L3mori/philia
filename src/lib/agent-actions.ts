@@ -79,9 +79,16 @@ export function applyAgentActions(state: AppState, actions: AgentAction[]): AppS
   let tasks = [...state.tasks];
   for (const action of actions) {
     if (action.type === "add_task") {
-      const exists = tasks.some(
-        (task) => !task.done && normalize(task.title) === normalize(action.title),
-      );
+      const incoming = normalize(action.title);
+      const exists = tasks.some((task) => {
+        if (task.done) return false;
+        const current = normalize(task.title);
+        return (
+          current === incoming ||
+          (current.length >= 8 && incoming.includes(current)) ||
+          (incoming.length >= 8 && current.includes(incoming))
+        );
+      });
       if (!exists) {
         tasks = [
           {

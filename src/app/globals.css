@@ -311,6 +311,20 @@ textarea.field {
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.manual-options summary::after {
+  content: "›";
+  color: var(--ink-soft);
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+
+.manual-options[open] summary::after {
+  transform: rotate(90deg);
 }
 
 .avatar {
@@ -389,6 +403,12 @@ textarea.field {
   border-top: 1px solid var(--line);
 }
 
+.current-label {
+  hyphens: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .section-label {
   font-size: 0.78rem;
   font-weight: 650;
@@ -442,4 +462,14 @@ textarea.field {
   overflow-y: auto;
   border-radius: 24px 24px 0 0;
   background: var(--bg);
+}
+
+@media (max-width: 380px) {
+  .app-shell {
+    max-width: 100%;
+  }
+
+  .btn {
+    padding: 0 12px;
+  }
 }

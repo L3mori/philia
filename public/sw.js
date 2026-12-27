@@ -1,4 +1,4 @@
-const CACHE = "philia-v7";
+const CACHE = "philia-v8";
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "") || "";
 const PRECACHE = [
   `${BASE_PATH}/`,
@@ -28,18 +28,38 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.pathname.includes("/api/")) return;
+
+  const isNavigation = request.mode === "navigate" || request.destination === "document";
+  const isAsset =
+    url.pathname.includes("/_next/") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css");
+
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetched = fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          if (response.ok && request.url.startsWith(self.location.origin)) {
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+    (async () => {
+      if (isNavigation || isAsset) {
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok && request.url.startsWith(self.location.origin)) {
+            const cache = await caches.open(CACHE);
+            cache.put(request, fresh.clone());
           }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetched;
-    }),
+          return fresh;
+        } catch {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          throw new Error("offline");
+        }
+      }
+
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      const fresh = await fetch(request);
+      if (fresh.ok && request.url.startsWith(self.location.origin)) {
+        const cache = await caches.open(CACHE);
+        cache.put(request, fresh.clone());
+      }
+      return fresh;
+    })(),
   );
 });

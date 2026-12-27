@@ -52,9 +52,9 @@ export async function POST(request: Request) {
   try {
     const payload = (await request.json()) as SendRequest;
     const to = (payload.to ?? "").trim();
-    const subject = (payload.subject ?? "").trim();
+    const subject = (payload.subject ?? "").trim().slice(0, 300);
     const body = (payload.body ?? "").trim();
-    if (!isEmail(to) || !body) {
+    if (!isEmail(to) || !body || body.length > 20_000) {
       return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
     }
 

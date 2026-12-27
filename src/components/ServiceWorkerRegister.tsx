@@ -8,6 +8,7 @@ export function ServiceWorkerRegister() {
     if (!("serviceWorker" in navigator)) return;
     void navigator.serviceWorker
       .register(withBasePath("/sw.js"), { scope: withBasePath("/") })
+      .then((registration) => registration.update())
       .catch(() => undefined);
   }, []);
   return null;

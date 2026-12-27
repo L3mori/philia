@@ -35,15 +35,15 @@ export function formatScheduleLabel(iso: string, lang: Lang): string {
   }).format(date);
   const key = todayKey(date);
   if (key === todayKey()) {
-    return lang === "fr" ? `Programmé · Aujourd'hui à ${time}` : `Scheduled · Today at ${time}`;
+    return lang === "fr" ? `Aujourd'hui à ${time}` : `Today at ${time}`;
   }
   if (key === tomorrowKey()) {
-    return lang === "fr" ? `Programmé · Demain à ${time}` : `Scheduled · Tomorrow at ${time}`;
+    return lang === "fr" ? `Demain à ${time}` : `Tomorrow at ${time}`;
   }
   const day = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
   }).format(date);
-  return lang === "fr" ? `Programmé · ${day} à ${time}` : `Scheduled · ${day} at ${time}`;
+  return lang === "fr" ? `${day} à ${time}` : `${day} at ${time}`;
 }

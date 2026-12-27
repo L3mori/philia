@@ -4,43 +4,43 @@ import type { Lang, MentorId, Tonality } from "./types";
 
 const STYLE: Record<MentorId, { fr: string; en: string }> = {
   existentialist: {
-    fr: "claire, libre, tournée vers une suite concrète",
-    en: "clear, free, and aimed at a concrete next step",
+    fr: "Je choisis une suite claire, et je m'y tiens.",
+    en: "I am choosing a clear next step, and I will keep to it.",
   },
   absurdist: {
-    fr: "chaleureuse, légère, sans dramatiser",
-    en: "warm, light, and undramatic",
+    fr: "Le planning n'est jamais parfait, mais on peut quand même avancer simplement.",
+    en: "The schedule is never perfect, and we can still move simply.",
   },
   stoic: {
-    fr: "calme, responsable, posée",
-    en: "calm, responsible, and steady",
+    fr: "Je reviens à ce que je peux faire, concrètement.",
+    en: "I am coming back to what I can actually do.",
   },
   nihilist: {
-    fr: "sobre, nette, sans emphase inutile",
-    en: "spare, clear, and without unnecessary emphasis",
+    fr: "Pas besoin d'en faire trop. Voici l'essentiel.",
+    en: "No need to overdo it. Here is the essential.",
   },
   epicurean: {
-    fr: "douce, simple, attentive au ton juste",
-    en: "gentle, simple, and careful with tone",
+    fr: "Je réponds simplement, pour que la suite reste légère et tenable.",
+    en: "I am answering simply, so the next step stays light and sustainable.",
   },
 };
 
 const TONE_LINE: Record<Tonality, { fr: string; en: string }> = {
   doux: {
-    fr: "Je vous réponds avec attention, et je reste disponible si besoin.",
-    en: "I am answering with care, and I remain available if needed.",
+    fr: "Merci encore, et n'hésitez pas si quelque chose n'est pas clair.",
+    en: "Thank you again, and do tell me if anything is unclear.",
   },
   direct: {
-    fr: "Voici ma réponse, simplement.",
-    en: "Here is my reply, simply.",
+    fr: "Dites-moi si cela vous convient.",
+    en: "Let me know if that works.",
   },
   ironique: {
-    fr: "Je vous réponds sans cérémonie, mais avec sérieux.",
-    en: "I am answering without ceremony, but seriously.",
+    fr: "Promis, je ne transformerai pas cela en roman.",
+    en: "I promise not to turn this into a novel.",
   },
   poetique: {
-    fr: "Je vous réponds avec soin, pour que la suite soit claire et juste.",
-    en: "I am answering with care, so the next step stays clear and fair.",
+    fr: "Que la suite soit simple, et un peu plus claire que ce matin.",
+    en: "May the next step be simple, and a little clearer than this morning.",
   },
 };
 
@@ -70,7 +70,6 @@ export function localPhilosopherReply(options: {
   const { from, subject, body, philosopherId, lang, name } = options;
   const tonality = options.tonality ?? "doux";
   const mentor = MENTORS[philosopherId];
-  const style = STYLE[philosopherId][lang];
   const topic = subject.trim() || (lang === "fr" ? "votre message" : "your message");
   const excerpt = (emailBodyText(body) || body.replace(/\s+/g, " ").trim()).slice(0, 180);
 
@@ -80,8 +79,9 @@ export function localPhilosopherReply(options: {
       "",
       `Merci pour votre message au sujet de « ${topic} ».`,
       excerpt ? "J'ai bien lu votre message." : "",
-      `Je vous réponds de façon ${style}, dans l'esprit ${mentor.short.fr.toLowerCase()} : je reviens vers vous avec une suite claire.`,
+      STYLE[philosopherId].fr,
       TONE_LINE[tonality].fr,
+      mentor.id === "nihilist" ? "Le reste peut attendre." : "",
       "",
       closing(lang, name),
     ].filter((line, index, all) => line !== "" || all[index - 1] !== "");
@@ -93,8 +93,9 @@ export function localPhilosopherReply(options: {
     "",
     `Thank you for your message about “${topic}”.`,
     excerpt ? "I have read your message." : "",
-    `I am answering in a ${style} way, in a ${mentor.short.en.toLowerCase()} spirit: I will follow up with a clear next step.`,
+    STYLE[philosopherId].en,
     TONE_LINE[tonality].en,
+    mentor.id === "nihilist" ? "The rest can wait." : "",
     "",
     closing(lang, name),
   ].filter((line, index, all) => line !== "" || all[index - 1] !== "");

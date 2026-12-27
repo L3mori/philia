@@ -16,26 +16,26 @@ export function isTonality(value: unknown): value is Tonality {
 export function tonalityPrompt(tonality: Tonality, lang: Lang): string {
   if (lang === "fr") {
     if (tonality === "doux") {
-      return "Tonalité Doux : chaleureux, délicat, rassurant. Tu enveloppes sans mièvrerie.";
+      return "Tonalité Doux : chaleureux, délicat, rassurant. Phrases souples, tutoiement tendre, aucune brusquerie. Tu enveloppes sans mièvrerie.";
     }
     if (tonality === "direct") {
-      return "Tonalité Direct : net, clair, sans détour ni remplissage. Une phrase juste suffit.";
+      return "Tonalité Direct : phrases courtes, verbes d'action, zéro détour, zéro consolation longue. Une consigne claire, puis stop.";
     }
     if (tonality === "ironique") {
-      return "Tonalité Ironique : esprit vif, humour sec, jamais cruel. Tu souris, tu ne blesses pas.";
+      return "Tonalité Ironique : humour sec, clin d'œil, légère moquerie de la situation, jamais de la personne. Le ton doit se sentir dès la première phrase.";
     }
-    return "Tonalité Poétique : images légères, rythme doux, touche littéraire discrète. Reste compréhensible.";
+    return "Tonalité Poétique : une image légère, un rythme un peu littéraire, tout en restant clair et utile. Pas de vers forcés.";
   }
   if (tonality === "doux") {
-    return "Tonality Gentle: warm, kind, comforting, never syrupy.";
+    return "Tonality Gentle: warm, kind, comforting, never syrupy. Soft sentences, no brusqueness.";
   }
   if (tonality === "direct") {
-    return "Tonality Direct: crisp, clear, no fluff. One true sentence is enough.";
+    return "Tonality Direct: short sentences, action verbs, no detour, no long consolation. One clear instruction, then stop.";
   }
   if (tonality === "ironique") {
-    return "Tonality Ironic: witty, dry humour, never cruel. Smile, do not wound.";
+    return "Tonality Ironic: dry humour, a wink, light teasing of the situation, never of the person. The tone must be obvious from the first sentence.";
   }
-  return "Tonality Poetic: light images, gentle rhythm, a discreet literary touch. Stay easy to understand.";
+  return "Tonality Poetic: one light image, a slightly literary rhythm, still clear and useful. No forced verse.";
 }
 
 export function applyTonality(reply: string, tonality: Tonality, lang: Lang): string {
@@ -44,19 +44,13 @@ export function applyTonality(reply: string, tonality: Tonality, lang: Lang): st
   if (tonality === "direct") {
     return text.replace(/\s+/g, " ");
   }
-  if (tonality === "doux") {
-    if (lang === "fr" && !/douceur|tranquil|avec toi/i.test(text)) {
-      return `${text} On peut y aller en douceur.`;
-    }
-    if (lang === "en" && !/gently|softly|with you/i.test(text)) {
-      return `${text} We can take this gently.`;
-    }
-    return text;
-  }
   if (tonality === "ironique") {
-    if (lang === "fr") return `${text} Le chaos peut attendre une minute, lui.`;
-    return `${text} Chaos can wait a minute.`;
+    if (lang === "fr" && !/[?!…]/.test(text) && !/allez|bon|tiens|voyons/i.test(text)) {
+      return `Bon. ${text}`;
+    }
+    if (lang === "en" && !/[?!…]/.test(text) && !/well|right|look/i.test(text)) {
+      return `Well. ${text}`;
+    }
   }
-  if (lang === "fr") return `${text} Même une journée ordinaire peut garder un peu de lumière.`;
-  return `${text} Even an ordinary day can keep a little light.`;
+  return text;
 }

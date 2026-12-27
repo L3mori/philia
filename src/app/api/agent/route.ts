@@ -6,37 +6,38 @@ import { formatClientContext, philosopherSystemPrompt, resolveReplyLang } from "
 import { agentOutputSchema } from "@/lib/agent-schema";
 import { applySessionCookie } from "@/lib/google-oauth";
 import { formatGoogleEmails, formatGoogleEvents, loadLiveGoogleSnapshot } from "@/lib/google-live";
+import { rateLimit, readJsonBody, tooManyRequests } from "@/lib/rate-limit";
+import { resolveRequestMentorId, resolveRequestTonality } from "@/lib/request-ids";
 import type {
   AgentClientContext,
   AgentRequestMessage,
   CalendarEvent,
   Lang,
-  MentorId,
   Task,
-  Tonality,
 } from "@/lib/types";
-import { applyTonality, isTonality } from "@/lib/tonality";
-import { MENTOR_ORDER, resolveMentorId } from "@/lib/mentors";
+import { applyTonality } from "@/lib/tonality";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 20;
 
 const AGENT_MODEL_ID = "google/gemini-2.5-flash-lite";
+const MAX_BODY_BYTES = 60_000;
+
 interface AgentRequest {
   philosopherId?: string;
+  mentorId?: string;
+  currentId?: string;
   messages?: AgentRequestMessage[];
   language?: Lang;
+  lang?: Lang;
   clientContext?: Partial<AgentClientContext>;
-  tonality?: Tonality;
+  tonality?: string;
+  tone?: string;
 }
 
 function gatewayApiKey(): string | undefined {
   const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
   return apiKey ? apiKey : undefined;
-}
-
-function isMentorId(value: string | undefined): value is MentorId {
-  return Boolean(value && MENTOR_ORDER.includes(value as MentorId));
 }
 
 function asTasks(value: unknown): Task[] {
@@ -92,19 +93,23 @@ function emptyContext(): AgentClientContext {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "agent", 24, 60_000);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   try {
-    const body = (await request.json()) as AgentRequest;
-    const philosopherId = isMentorId(body.philosopherId)
-      ? body.philosopherId
-      : resolveMentorId(body.philosopherId);
-    const tonality = isTonality(body.tonality) ? body.tonality : "doux";
+    const body = await readJsonBody<AgentRequest>(request, MAX_BODY_BYTES);
+    if (!body) {
+      return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
+    }
+    const philosopherId = resolveRequestMentorId(body as Record<string, unknown>);
+    const tonality = resolveRequestTonality(body as Record<string, unknown>);
     const messages = asMessages(body.messages);
     const lastUser = [...messages].reverse().find((message) => message.role === "user")?.text ?? "";
     if (!lastUser) {
       return NextResponse.json({ ok: false, error: "empty" }, { status: 400 });
     }
 
-    const language = resolveReplyLang(body.language === "en" ? "en" : "fr", lastUser);
+    const language = resolveReplyLang(body.language === "en" || body.lang === "en" ? "en" : "fr", lastUser);
     const clientContext: AgentClientContext = {
       ...emptyContext(),
       ...body.clientContext,
@@ -159,14 +164,16 @@ export async function POST(request: Request) {
             role: message.role === "mentor" ? ("assistant" as const) : ("user" as const),
             content: message.text,
           })),
-          temperature: 0.7,
-          timeout: 9000,
+          temperature: 0.75,
+          timeout: 10000,
         });
 
         if (output?.reply?.trim()) {
           const response = NextResponse.json({
             ok: true,
             mode: "gateway",
+            philosopherId,
+            tonality,
             reply: output.reply.trim(),
             actions: sanitizeActions(output.actions),
           });
@@ -184,6 +191,8 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       ok: true,
       mode: "local",
+      philosopherId,
+      tonality,
       reply: applyTonality(local.reply, tonality, language),
       actions: sanitizeActions(local.actions),
     });

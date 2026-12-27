@@ -91,7 +91,7 @@ export function AgendaTab({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         <SectionTitle>{t(lang, "todaySection")}</SectionTitle>
         <ul className="hairline-list mt-3">
-          {todayEvents.length === 0 && <p className="text-sm text-muted">{t(lang, "noEvents")}</p>}
+          {todayEvents.length === 0 && <p className="text-sm text-muted">{t(lang, "noEventsToday")}</p>}
           {todayEvents.map(renderEvent)}
         </ul>
       </Card>

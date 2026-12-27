@@ -57,13 +57,25 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchGoogleStatus().then((next) => {
-      if (cancelled) return;
-      setStatus(next);
-      setReady(true);
-    });
+    const load = () => {
+      void fetchGoogleStatus().then((next) => {
+        if (cancelled) return;
+        setStatus(next);
+        setReady(true);
+      });
+    };
+    load();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, []);
 
@@ -111,7 +123,13 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
   const disconnect = useCallback(async () => {
     const ok = await disconnectGoogle();
     if (ok) {
-      setStatus((prev) => ({ ...prev, connected: false, email: undefined, name: undefined }));
+      setStatus((prev) => ({
+        ...prev,
+        connected: false,
+        email: undefined,
+        name: undefined,
+        canSend: false,
+      }));
       patch({ calendarLastSync: "" });
     }
     return ok;

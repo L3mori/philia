@@ -2,32 +2,35 @@ import { createGateway, generateText, Output } from "ai";
 import { NextResponse } from "next/server";
 import { localPhilosopherReply } from "@/lib/email-reply";
 import { emailReplyOutputSchema } from "@/lib/email-reply-schema";
-import { MENTOR_ORDER, MENTORS, resolveMentorId } from "@/lib/mentors";
-import { isTonality, tonalityPrompt } from "@/lib/tonality";
+import { MENTORS } from "@/lib/mentors";
+import { rateLimit, readJsonBody, tooManyRequests } from "@/lib/rate-limit";
+import { resolveRequestMentorId, resolveRequestTonality } from "@/lib/request-ids";
+import { tonalityPrompt } from "@/lib/tonality";
 import type { Lang, MentorId, Tonality } from "@/lib/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 20;
 
 const REPLY_MODEL_ID = "google/gemini-2.5-flash-lite";
+const MAX_BODY_BYTES = 40_000;
 
 interface ReplyRequest {
   from?: string;
   subject?: string;
   body?: string;
   philosopherId?: string;
+  mentorId?: string;
+  currentId?: string;
   lang?: Lang;
+  language?: Lang;
   name?: string;
-  tonality?: Tonality;
+  tonality?: string;
+  tone?: string;
 }
 
 function gatewayApiKey(): string | undefined {
   const apiKey = process.env.AI_GATEWAY_API_KEY?.trim();
   return apiKey ? apiKey : undefined;
-}
-
-function isMentorId(value: string | undefined): value is MentorId {
-  return Boolean(value && MENTOR_ORDER.includes(value as MentorId));
 }
 
 function replyPrompt(options: {
@@ -47,7 +50,9 @@ function replyPrompt(options: {
       `Rédige la réponse COMME ${who}, à la première personne. N'écris pas au nom du courant ${mentor.name.fr}.`,
       `Infuse seulement la clarté et le ton du courant ${mentor.short.fr} : ${mentor.epithet.fr}.`,
       tonalityPrompt(options.tonality, options.lang),
-      "Le texte doit pouvoir être envoyé à un professeur, un collègue ou un ami. Poli, humain, naturel.",
+      `Courant actif : ${mentor.name.fr}. Tonalité active : ${options.tonality}. La réponse doit rester envoyable, mais le courant et la tonalité doivent s'entendre.`,
+      "Le texte doit pouvoir être envoyé à un professeur, un collègue ou un ami. Humain, naturel.",
+      "Si le courant est nihiliste ou la tonalité ironique, tu peux être plus sec, sans être impoli.",
       "Pas de citation inventée, pas de ton robot, pas de signature du philosophe.",
       `Signe avec le prénom ${who}.`,
       "Réponds uniquement avec subject et body.",
@@ -63,7 +68,9 @@ function replyPrompt(options: {
     `Write the reply AS ${who}, in the first person. Do not write as ${mentor.name.en}.`,
     `Only infuse the clarity and tone of the ${mentor.short.en} current: ${mentor.epithet.en}.`,
     tonalityPrompt(options.tonality, options.lang),
-    "The text must be sendable to a professor, colleague, or friend. Polite, human, natural.",
+    `Active current: ${mentor.name.en}. Active tone: ${options.tonality}. The reply must stay sendable, and both choices must be audible.`,
+    "The text must be sendable to a professor, colleague, or friend. Human, natural.",
+    "If the current is nihilist or the tone is ironic, you may be drier, without being rude.",
     "No invented quotations, no robotic tone, no philosopher signature.",
     `Sign with the first name ${who}.`,
     "Reply only with subject and body.",
@@ -76,17 +83,21 @@ function replyPrompt(options: {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "email-reply", 16, 60_000);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   try {
-    const payload = (await request.json()) as ReplyRequest;
-    const from = (payload.from ?? "").trim();
-    const subject = (payload.subject ?? "").trim();
-    const body = (payload.body ?? "").trim();
-    const lang: Lang = payload.lang === "en" ? "en" : "fr";
-    const philosopherId = isMentorId(payload.philosopherId)
-      ? payload.philosopherId
-      : resolveMentorId(payload.philosopherId);
-    const tonality = isTonality(payload.tonality) ? payload.tonality : "doux";
-    const name = payload.name ?? "";
+    const payload = await readJsonBody<ReplyRequest>(request, MAX_BODY_BYTES);
+    if (!payload) {
+      return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
+    }
+    const from = (payload.from ?? "").trim().slice(0, 300);
+    const subject = (payload.subject ?? "").trim().slice(0, 300);
+    const body = (payload.body ?? "").trim().slice(0, 8000);
+    const lang: Lang = payload.lang === "en" || payload.language === "en" ? "en" : "fr";
+    const philosopherId = resolveRequestMentorId(payload as Record<string, unknown>);
+    const tonality = resolveRequestTonality(payload as Record<string, unknown>);
+    const name = (payload.name ?? "").slice(0, 80);
     if (!subject && !body) {
       return NextResponse.json({ ok: false, error: "empty" }, { status: 400 });
     }
@@ -100,13 +111,15 @@ export async function POST(request: Request) {
           model: gateway(REPLY_MODEL_ID),
           output: Output.object({ schema: emailReplyOutputSchema }),
           prompt: replyPrompt({ from, subject, body, philosopherId, lang, name, tonality }),
-          temperature: 0.6,
+          temperature: 0.7,
           timeout: 9000,
         });
         if (output?.subject?.trim() && output.body?.trim()) {
           return NextResponse.json({
             ok: true,
             mode: "gateway",
+            philosopherId,
+            tonality,
             subject: output.subject.trim(),
             body: output.body.trim(),
           });
@@ -119,6 +132,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       mode: "local",
+      philosopherId,
+      tonality,
       subject: fallback.subject,
       body: fallback.body,
     });

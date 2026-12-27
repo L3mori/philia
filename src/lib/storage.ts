@@ -75,7 +75,13 @@ function migrateScheduled(value: unknown): ScheduledEmail[] {
       tonality: isTonality(item.tonality) ? item.tonality : "doux",
       scheduledAt: String(item.scheduledAt ?? ""),
       createdAt: String(item.createdAt ?? ""),
-      status: item.status === "due" || item.status === "sent" ? item.status : "scheduled",
+      status:
+        item.status === "due" ||
+        item.status === "sent" ||
+        item.status === "sending" ||
+        item.status === "uncertain"
+          ? item.status
+          : "scheduled",
       sourceEmailId: item.sourceEmailId,
     }));
 }
