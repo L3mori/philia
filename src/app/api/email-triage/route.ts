@@ -1,11 +1,12 @@
 import { createGateway, generateText, Output } from "ai";
 import { NextResponse } from "next/server";
 import { emailTriageOutputSchema, type EmailTriageOutput } from "@/lib/email-triage-schema";
-import { localEmailTriage } from "@/lib/email-triage";
+import { localEmailTriage, normalizeTriageDates } from "@/lib/email-triage";
 import { rateLimit, readJsonBody, tooManyRequests } from "@/lib/rate-limit";
 import { resolveRequestMentorId } from "@/lib/request-ids";
 import type { EmailTriageResult, Lang } from "@/lib/types";
 import { uid } from "@/lib/dates";
+import { makeDateAnchor, type DateAnchor } from "@/lib/zoned-date";
 
 export const runtime = "nodejs";
 export const maxDuration = 20;
@@ -20,6 +21,9 @@ interface TriageRequest {
   philosopherId?: string;
   currentId?: string;
   name?: string;
+  now?: string;
+  timezone?: string;
+  timeZone?: string;
 }
 
 function withIds(emails: EmailTriageOutput["emails"]): EmailTriageResult[] {
@@ -47,6 +51,7 @@ async function runGatewayTriage(payload: {
   lang: Lang;
   mentorId: string;
   name: string;
+  anchor: DateAnchor;
 }): Promise<EmailTriageResult[] | null> {
   const apiKey = gatewayApiKey();
   if (!apiKey) return null;
@@ -62,6 +67,10 @@ async function runGatewayTriage(payload: {
         "Write the summary, nextStep, suggestedReply, and maxim in the requested language.",
         "Leave suggestedReply empty for noise.",
         "Suggest a calendar event only when a date, exam, appointment, or deadline is clearly present.",
+        `Today is ${payload.anchor.todayKey} in timezone ${payload.anchor.timeZone}.`,
+        "Resolve relative dates from this real current date: aujourd'hui/today = today, demain/tomorrow = the next calendar day, après-demain = today + 2.",
+        "Write every deadline and suggestedEvent.date as YYYY-MM-DD. Never invent a year, and never use a training-data date such as 2024.",
+        "If an email says demain or tomorrow, the suggested event date must be tomorrow in the given timezone.",
         "Keep the maxim short and in the spirit of the requested current. Do not invent a word-for-word quotation.",
         `Language: ${payload.lang}`,
         `Current: ${payload.mentorId}`,
@@ -69,7 +78,7 @@ async function runGatewayTriage(payload: {
         "",
         payload.raw,
       ].join("\n"),
-      temperature: 0.3,
+      temperature: 0.2,
       timeout: 8000,
     });
     if (output?.emails?.length) {
@@ -94,17 +103,23 @@ export async function POST(request: Request) {
     const lang: Lang = body.lang === "en" ? "en" : "fr";
     const mentorId = resolveRequestMentorId(body as Record<string, unknown>);
     const name = (body.name ?? "").slice(0, 80);
+    const anchor = makeDateAnchor({
+      now: body.now,
+      timezone: body.timezone ?? body.timeZone,
+    });
     if (!raw) {
       return NextResponse.json({ ok: false, error: "empty" }, { status: 400 });
     }
 
-    const gatewayResults = await runGatewayTriage({ raw, lang, mentorId, name });
+    const gatewayResults = await runGatewayTriage({ raw, lang, mentorId, name, anchor });
     if (gatewayResults?.length) {
       return NextResponse.json({
         ok: true,
         mode: "gateway",
         mentorId,
-        results: gatewayResults,
+        today: anchor.todayKey,
+        timezone: anchor.timeZone,
+        results: normalizeTriageDates(gatewayResults, raw, anchor),
       });
     }
 
@@ -112,7 +127,16 @@ export async function POST(request: Request) {
       ok: true,
       mode: "local",
       mentorId,
-      results: localEmailTriage({ raw, lang, mentorId, name }),
+      today: anchor.todayKey,
+      timezone: anchor.timeZone,
+      results: localEmailTriage({
+        raw,
+        lang,
+        mentorId,
+        name,
+        now: anchor.now.toISOString(),
+        timezone: anchor.timeZone,
+      }),
     });
   } catch {
     return NextResponse.json({ ok: false, error: "triage_failed" }, { status: 500 });

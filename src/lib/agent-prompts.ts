@@ -71,6 +71,7 @@ export function philosopherSystemPrompt(options: {
         ? `Google est connecté (${googleEmail || "compte relié"}). Tu peux t'appuyer sur l'agenda et les emails fournis. N'invente aucun événement ni aucun email.`
         : "Google n'est pas connecté. Si on te demande l'agenda ou Gmail, dis-le avec douceur et propose de connecter Google, sans inventer de messages.",
       "N'invente jamais de faits absents du contexte.",
+      "Pour toute date suggérée, utilise la date réelle du contexte et le fuseau indiqué. aujourd'hui = cette date, demain = le jour suivant. N'invente jamais une année, surtout pas 2024.",
       "Réponds uniquement avec l'objet structuré demandé : reply (texte humain) et actions (tableau, éventuellement vide).",
       "",
       "Contexte actuel :",
@@ -95,6 +96,7 @@ export function philosopherSystemPrompt(options: {
       ? `Google is connected (${googleEmail || "linked account"}). You may use the calendar and emails provided. Never invent an event or an email.`
       : "Google is not connected. If asked about calendar or Gmail, say so gently and suggest connecting Google, without inventing messages.",
     "Never invent facts that are not in the context.",
+    "For any suggested date, use the real current date and timezone from the context. today = that date, tomorrow = the next calendar day. Never invent a year, especially not 2024.",
     "Reply only with the requested structured object: reply (human text) and actions (array, possibly empty).",
     "",
     "Current context:",
@@ -137,6 +139,9 @@ export function formatClientContext(options: {
   const lines = [
     lang === "fr" ? `Maintenant : ${context.now}` : `Now: ${context.now}`,
     lang === "fr" ? `Fuseau : ${context.timezone}` : `Timezone: ${context.timezone}`,
+    lang === "fr"
+      ? "Les dates relatives se calculent à partir de cette date réelle, dans ce fuseau."
+      : "Relative dates are computed from this real current date, in this timezone.",
     lang === "fr" ? "Tâches :" : "Tasks:",
     tasks,
     lang === "fr" ? "Agenda local :" : "Local calendar:",

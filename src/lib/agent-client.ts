@@ -55,7 +55,11 @@ export async function askPhilosopherAgent(options: {
       if (data.ok && data.reply?.trim()) {
         return {
           reply: data.reply.trim(),
-          actions: sanitizeActions(data.actions),
+          actions: sanitizeActions(data.actions, {
+            now: options.clientContext.now,
+            timezone: options.clientContext.timezone,
+            sourceText: lastUser,
+          }),
           mode: data.mode === "gateway" ? "gateway" : "local",
         };
       }
@@ -75,7 +79,11 @@ export async function askPhilosopherAgent(options: {
   return {
     ...local,
     reply: applyTonality(local.reply, options.tonality ?? "doux", language),
-    actions: sanitizeActions(local.actions),
+    actions: sanitizeActions(local.actions, {
+      now: options.clientContext.now,
+      timezone: options.clientContext.timezone,
+      sourceText: lastUser,
+    }),
     mode: "local",
   };
 }
