@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarClock, Copy, Send } from "lucide-react";
 import { useGoogle } from "@/context/GoogleContext";
 import { draftPhilosopherReply } from "@/lib/email-reply-client";
@@ -68,6 +68,11 @@ export function ReplyComposer({
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [customAt, setCustomAt] = useState(toDateTimeLocalValue(inOneHour()));
   const staticHost = isStaticGoogleHost() || !google.status.liveApi;
+  const selectedChipRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    selectedChipRef.current?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [philosopherId]);
 
   async function generate(nextPhilosopher: MentorId, nextTonality = tonality) {
     setBusy(true);
@@ -166,6 +171,7 @@ export function ReplyComposer({
           {MENTOR_ORDER.map((id) => (
             <button
               key={id}
+              ref={philosopherId === id ? selectedChipRef : undefined}
               className={`chip flex shrink-0 items-center gap-2 ${
                 philosopherId === id ? "chip-active" : ""
               }`}
