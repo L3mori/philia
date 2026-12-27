@@ -39,6 +39,23 @@ export function daysUntil(key: string, from = new Date()): number {
   return Math.round((target.getTime() - start.getTime()) / 86_400_000);
 }
 
+export function formatChatTime(iso: string, lang: Lang): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export function formatChatPreviewTime(iso: string, lang: Lang): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = todayKey();
+  if (todayKey(date) === today) return formatChatTime(iso, lang);
+  return formatShortDate(todayKey(date), lang);
+}
+
 export function greetingForHour(hour: number, lang: Lang): string {
   if (lang === "fr") {
     if (hour < 12) return "Bonjour";

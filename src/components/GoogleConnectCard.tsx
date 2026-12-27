@@ -5,7 +5,6 @@ import { useGoogle } from "@/context/GoogleContext";
 import { googleConnectHref, isStaticGoogleHost, VERCEL_APP_URL } from "@/lib/google-client";
 import { t } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
-import { GhostButton, GoldButton } from "./ui";
 
 function GoogleMark() {
   return (
@@ -39,7 +38,7 @@ export function GoogleConnectCard({
   onToast: (msg: string) => void;
   compact?: boolean;
 }) {
-  const { ready, status, syncCalendar, disconnect } = useGoogle();
+  const { ready, status, syncCalendar } = useGoogle();
   const [busy, setBusy] = useState(false);
   const staticHost = isStaticGoogleHost() || (ready && !status.liveApi);
 
@@ -50,22 +49,22 @@ export function GoogleConnectCard({
     onToast(result.ok ? t(lang, "imported", { n: result.count }) : t(lang, "calendarSyncFailed"));
   }
 
-  async function onDisconnect() {
-    setBusy(true);
-    const ok = await disconnect();
-    setBusy(false);
-    onToast(ok ? t(lang, "googleDisconnected") : t(lang, "googleConnectError"));
+  if (status.connected && status.email) {
+    return (
+      <div className="flex items-center gap-2">
+        <p className="chip inline-flex flex-1 items-center text-sm">
+          {t(lang, "googleConnected", { email: status.email })}
+        </p>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void onSync()}>
+          {busy ? t(lang, "syncing") : t(lang, "googleSync")}
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div className={compact ? "" : "space-y-3"}>
+    <div className="space-y-3">
       {!compact && <p className="text-sm leading-relaxed text-muted">{t(lang, "googleConnectLead")}</p>}
-
-      {status.connected && status.email && (
-        <p className="chip inline-flex text-sm">
-          {t(lang, "googleConnected", { email: status.email })}
-        </p>
-      )}
 
       {staticHost && (
         <p className="text-sm leading-relaxed text-muted">
@@ -80,28 +79,10 @@ export function GoogleConnectCard({
         <p className="text-sm leading-relaxed text-muted">{t(lang, "googleSetupHint")}</p>
       )}
 
-      {!status.connected ? (
-        staticHost || (ready && !status.configured) ? (
-          <a className="btn btn-gold w-full" href={staticHost ? VERCEL_APP_URL : googleConnectHref()}>
-            <GoogleMark />
-            {staticHost ? t(lang, "googleOpenVercel") : t(lang, "connectGoogle")}
-          </a>
-        ) : (
-          <a className="btn btn-gold w-full" href={googleConnectHref()}>
-            <GoogleMark />
-            {t(lang, "connectGoogle")}
-          </a>
-        )
-      ) : (
-        <div className="flex flex-col gap-2">
-          <GoldButton className="w-full" disabled={busy} onClick={() => void onSync()}>
-            {busy ? t(lang, "syncing") : t(lang, "googleSync")}
-          </GoldButton>
-          <GhostButton className="w-full" disabled={busy} onClick={() => void onDisconnect()}>
-            {t(lang, "googleDisconnect")}
-          </GhostButton>
-        </div>
-      )}
+      <a className="btn btn-primary w-full" href={staticHost ? VERCEL_APP_URL : googleConnectHref()}>
+        <GoogleMark />
+        {staticHost ? t(lang, "googleOpenVercel") : t(lang, "connectGoogle")}
+      </a>
     </div>
   );
 }

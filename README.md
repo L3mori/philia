@@ -1,8 +1,10 @@
 # Philia
 
-Philia is a Progressive Web App companion for daily life, study, focus, and evening journaling, guided by five philosophical mentors. It runs entirely in the browser, works offline, and keeps all data on the device in `localStorage`. No account is required.
+Philia is a Progressive Web App companion for daily life, guided by five philosophical mentors who text like real friends. It keeps personal data on the device in `localStorage`. Live AI, Gmail, and Google Calendar run on the Vercel app.
 
-**Live app:** [https://l3mori.github.io/philia/](https://l3mori.github.io/philia/)
+**Live app:** [https://philia-vert.vercel.app](https://philia-vert.vercel.app)
+
+**GitHub Pages:** [https://l3mori.github.io/philia/](https://l3mori.github.io/philia/)
 
 ## Local development
 
@@ -15,7 +17,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Production build
 
-Vercel uses the default Next.js build, including `/api/email-triage`, `/api/calendar-sync`, and Google OAuth routes:
+Vercel uses the default Next.js build, including `/api/agent`, `/api/email-triage`, `/api/calendar-sync`, and Google OAuth routes:
 
 ```bash
 npm run build
@@ -29,15 +31,17 @@ GitHub Pages uses a static export:
 GITHUB_PAGES=true npm run build
 ```
 
-The static files are written to `out/`. Pushes to `main` deploy automatically through GitHub Actions.
+The static files are written to `out/`. On GitHub Pages, philosopher replies fall back to in-character local answers because the API routes are not available. Pushes to `main` deploy automatically through GitHub Actions.
 
-On Vercel, the email triage agent uses Eve and the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, the deployment can still authenticate with the project's OIDC token.
+On Vercel, the personal agent and email triage use the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, the deployment can still authenticate with the project's OIDC token for Eve; `/api/agent` falls back to a local in-character reply when the key is missing.
 
 Live Gmail and Google Calendar connection uses Google OAuth 2.0. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the Vercel project. Optional: `AUTH_SECRET` for cookie encryption; if it is unset, Philia derives the key from `GOOGLE_CLIENT_SECRET`. Authorized redirect URI: `https://philia-vert.vercel.app/api/auth/google/callback`. The GitHub Pages static export cannot run these server routes; use [https://philia-vert.vercel.app](https://philia-vert.vercel.app) for Google sign-in.
 
+When Google is connected, `/api/agent` can read upcoming Calendar events and recent Gmail messages so a philosopher can answer questions about the day, draft emails, and plan tasks.
+
 ## Install on iPhone
 
-1. Open [https://l3mori.github.io/philia/](https://l3mori.github.io/philia/) in Safari.
+1. Open Philia in Safari.
 2. Tap **Share**.
 3. Choose **Add to Home Screen**.
 
@@ -50,5 +54,3 @@ The home-screen icon opens Philia in standalone mode with the app theme and icon
 - Seneca
 - Simone de Beauvoir
 - Albert Camus
-
-An optional Gemini or Groq API key can be added in Settings. The key stays on the device.

@@ -142,7 +142,8 @@ function detectCategory(text: string): EmailCategory {
     return "urgent";
   }
   if (NOISE.some((word) => lower.includes(word))) return "noise";
-  if (STUDIES.some((word) => lower.includes(word))) return "studies";
+  if (/(café|cafe|coffee|verre|déjeuner|dejeuner|dîner|diner)/.test(lower)) return "personal";
+  if (STUDIES.some((word) => (word === "caf" ? /\bcaf\b/.test(lower) : lower.includes(word)))) return "studies";
   if (local?.urgency === "important") return "studies";
   return "personal";
 }

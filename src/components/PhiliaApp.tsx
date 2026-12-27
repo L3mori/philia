@@ -4,25 +4,23 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { t } from "@/lib/i18n";
-import { MENTORS } from "@/lib/mentors";
-import type { TabId } from "@/lib/types";
+import type { MentorId, TabId } from "@/lib/types";
 import { BottomNav } from "./BottomNav";
-import { CalendarConnectSheet } from "./CalendarConnectSheet";
 import { InstallModal } from "./InstallModal";
 import { Onboarding } from "./Onboarding";
 import { SettingsSheet } from "./SettingsSheet";
-import { FocusTab } from "./tabs/FocusTab";
-import { JournalTab } from "./tabs/JournalTab";
-import { MentorTab } from "./tabs/MentorTab";
-import { StudiesTab } from "./tabs/StudiesTab";
+import { AgendaTab } from "./tabs/AgendaTab";
+import { EmailsTab } from "./tabs/EmailsTab";
+import { MessagesTab } from "./tabs/MessagesTab";
 import { TodayTab } from "./tabs/TodayTab";
 
 export function PhiliaApp() {
   const { ready, state, patch } = usePhilia();
   const { refreshStatus, syncCalendar } = useGoogle();
   const [tab, setTab] = useState<TabId>("today");
+  const [threadId, setThreadId] = useState<MentorId | null>(null);
+  const [pendingPrompt, setPendingPrompt] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [installForced, setInstallForced] = useState(false);
   const [installDismissed, setInstallDismissed] = useState(false);
   const [toast, setToast] = useState("");
@@ -72,6 +70,13 @@ export function PhiliaApp() {
     return () => window.clearTimeout(timer);
   }, [ready, state.lang, refreshStatus, syncCalendar]);
 
+  function askPhilosopher(prompt: string, mentorId?: MentorId) {
+    const id = mentorId ?? state.mentorId;
+    setPendingPrompt(prompt);
+    setThreadId(id);
+    setTab("messages");
+  }
+
   if (!ready) {
     return (
       <div className="app-shell flex min-h-dvh items-center justify-center">
@@ -83,28 +88,47 @@ export function PhiliaApp() {
   if (!state.onboarded) return <Onboarding />;
 
   const lang = state.lang;
+  const hideNav = tab === "messages" && threadId;
 
   return (
     <div className="app-shell">
-      <header className="safe-top flex items-center justify-between px-4 pb-3">
-        <div>
-          <p className="serif text-3xl leading-none">Philia</p>
-          <p className="mt-1 text-xs text-muted">{MENTORS[state.mentorId].short[lang]}</p>
-        </div>
-        <button className="chip" onClick={() => setSettingsOpen(true)}>
-          {t(lang, "settings")}
-        </button>
-      </header>
-
-      {tab === "today" && (
-        <TodayTab onToast={setToast} onConnectCalendar={() => setCalendarOpen(true)} />
+      {!(tab === "messages" && threadId) && (
+        <header className="safe-top flex items-center justify-between px-4 pb-3">
+          <div>
+            <p className="serif text-3xl leading-none">Philia</p>
+            <p className="mt-1 text-xs text-muted">{t(lang, "tagline")}</p>
+          </div>
+          <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t(lang, "settings")}>
+            ⚙
+          </button>
+        </header>
       )}
-      {tab === "studies" && <StudiesTab />}
-      {tab === "focus" && <FocusTab onToast={setToast} />}
-      {tab === "journal" && <JournalTab onToast={setToast} />}
-      {tab === "mentor" && <MentorTab onToast={setToast} />}
 
-      <BottomNav lang={lang} tab={tab} onChange={setTab} />
+      {tab === "messages" && threadId && <div className="safe-top" />}
+
+      {tab === "today" && <TodayTab onToast={setToast} onAskPhilosopher={askPhilosopher} />}
+      {tab === "messages" && (
+        <MessagesTab
+          onToast={setToast}
+          threadId={threadId}
+          onOpenThread={setThreadId}
+          pendingPrompt={pendingPrompt}
+          onPendingConsumed={() => setPendingPrompt("")}
+        />
+      )}
+      {tab === "emails" && <EmailsTab onToast={setToast} onAskPhilosopher={askPhilosopher} />}
+      {tab === "agenda" && <AgendaTab onToast={setToast} />}
+
+      {!hideNav && (
+        <BottomNav
+          lang={lang}
+          tab={tab}
+          onChange={(next) => {
+            setTab(next);
+            if (next !== "messages") setThreadId(null);
+          }}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsSheet
@@ -113,16 +137,8 @@ export function PhiliaApp() {
             setSettingsOpen(false);
             setInstallForced(true);
           }}
-          onConnectCalendar={() => {
-            setSettingsOpen(false);
-            setCalendarOpen(true);
-          }}
           onToast={setToast}
         />
-      )}
-
-      {calendarOpen && (
-        <CalendarConnectSheet onClose={() => setCalendarOpen(false)} onToast={setToast} />
       )}
 
       {installOpen && (

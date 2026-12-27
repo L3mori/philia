@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { usePhilia } from "@/context/PhiliaContext";
-import { withBasePath } from "@/lib/base-path";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { MentorId } from "@/lib/types";
-import { GoldButton, PrimaryButton } from "./ui";
+import { PhilosopherAvatar } from "./PhilosopherAvatar";
+import { PrimaryButton } from "./ui";
 
 export function Onboarding() {
   const { state, patch } = usePhilia();
@@ -29,20 +29,12 @@ export function Onboarding() {
 
       {step === 0 && (
         <div className="fade-in flex flex-1 flex-col">
-          <div className="card mb-6 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={withBasePath("/icons/icon-512.png")}
-              alt=""
-              className="h-44 w-full object-cover"
-            />
-          </div>
-          <h1 className="serif text-[2.1rem] leading-[1.1]">{t(lang, "welcomeTitle")}</h1>
+          <h1 className="serif text-[2.2rem] leading-[1.1]">{t(lang, "welcomeTitle")}</h1>
           <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">{t(lang, "welcomeBody")}</p>
           <div className="mt-auto pt-8">
-            <GoldButton className="w-full" onClick={() => setStep(1)}>
+            <PrimaryButton className="w-full" onClick={() => setStep(1)}>
               {t(lang, "continue")}
-            </GoldButton>
+            </PrimaryButton>
           </div>
         </div>
       )}
@@ -58,11 +50,7 @@ export function Onboarding() {
             autoFocus
           />
           <div className="mt-auto pt-8">
-            <PrimaryButton
-              className="w-full"
-              onClick={() => setStep(2)}
-              disabled={!name.trim()}
-            >
+            <PrimaryButton className="w-full" onClick={() => setStep(2)} disabled={!name.trim()}>
               {t(lang, "continue")}
             </PrimaryButton>
           </div>
@@ -80,17 +68,20 @@ export function Onboarding() {
               return (
                 <button
                   key={id}
-                  className={`card p-4 text-left ${active ? "card-selected" : ""}`}
+                  className={`card flex items-center gap-3 p-4 text-left ${active ? "card-selected" : ""}`}
                   onClick={() => setMentorId(id)}
                 >
-                  <p className="serif text-xl">{mentor.name[lang]}</p>
-                  <p className="mt-1 text-sm text-muted">{mentor.epithet[lang]}</p>
+                  <PhilosopherAvatar mentorId={id} />
+                  <span>
+                    <span className="block font-semibold">{mentor.name[lang]}</span>
+                    <span className="mt-1 block text-sm text-muted">{mentor.vibe[lang]}</span>
+                  </span>
                 </button>
               );
             })}
           </div>
           <div className="mt-6 pb-4">
-            <GoldButton
+            <PrimaryButton
               className="w-full"
               onClick={() =>
                 patch({
@@ -101,7 +92,7 @@ export function Onboarding() {
               }
             >
               {t(lang, "begin")}
-            </GoldButton>
+            </PrimaryButton>
           </div>
         </div>
       )}

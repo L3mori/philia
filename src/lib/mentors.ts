@@ -13,6 +13,10 @@ export interface Mentor {
   name: Record<Lang, string>;
   short: Record<Lang, string>;
   epithet: Record<Lang, string>;
+  vibe: Record<Lang, string>;
+  monogram: string;
+  color: string;
+  ink: string;
   quotes: Record<Lang, MentorQuote[]>;
   daily: Record<Lang, Record<Mood | "default" | "heavy", string>>;
   complete: Record<Lang, string[]>;
@@ -40,6 +44,13 @@ export const MENTORS: Record<MentorId, Mentor> = {
       fr: "Lucide, spirituel, peu sentimental",
       en: "Lucid, witty, calmly unsentimental",
     },
+    vibe: {
+      fr: "Franc, un peu piquant, toujours clair",
+      en: "Frank, a little sharp, always clear",
+    },
+    monogram: "AS",
+    color: "#3d4a5c",
+    ink: "#f4f1ea",
     quotes: {
       fr: [
         {
@@ -212,6 +223,13 @@ export const MENTORS: Record<MentorId, Mentor> = {
       fr: "Stoïque, ancré, rassurant",
       en: "Stoic, grounded, reassuring",
     },
+    vibe: {
+      fr: "Calme, solide, toujours de ton côté",
+      en: "Calm, steady, always on your side",
+    },
+    monogram: "MA",
+    color: "#4f6844",
+    ink: "#f4f7f1",
     quotes: {
       fr: [
         {
@@ -385,6 +403,13 @@ export const MENTORS: Record<MentorId, Mentor> = {
       fr: "Vif, pratique, maître du temps",
       en: "Sharp, practical, a master of time",
     },
+    vibe: {
+      fr: "Direct, malin, allergique au temps perdu",
+      en: "Direct, clever, allergic to wasted time",
+    },
+    monogram: "SE",
+    color: "#b15a3c",
+    ink: "#fff6f1",
     quotes: {
       fr: [
         {
@@ -559,6 +584,13 @@ export const MENTORS: Record<MentorId, Mentor> = {
       fr: "Lucide, libre, tournée vers les projets",
       en: "Clear-sighted, free, turned toward projects",
     },
+    vibe: {
+      fr: "Lucide, libre, tournée vers ce que tu construis",
+      en: "Clear-sighted, free, focused on what you build",
+    },
+    monogram: "SB",
+    color: "#7a3e55",
+    ink: "#fdf4f7",
     quotes: {
       fr: [
         {
@@ -726,6 +758,13 @@ export const MENTORS: Record<MentorId, Mentor> = {
       fr: "Chaleureux, humain, résilient",
       en: "Warm, human, resilient",
     },
+    vibe: {
+      fr: "Chaleureux, vrai, capable de tenir avec toi",
+      en: "Warm, honest, able to hold the day with you",
+    },
+    monogram: "AC",
+    color: "#2f5f73",
+    ink: "#f2f8fa",
     quotes: {
       fr: [
         {
