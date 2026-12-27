@@ -66,7 +66,7 @@ const dict = {
     emailTriageHint:
       "Colle un ou plusieurs emails. Philia les range avec calme, sans rien envoyer.",
     emailPaste: "Colle ici tes emails…",
-    emailLoadTest: "Charger un email test (Zélia)",
+    emailLoadTest: "Charger un email test (Camille)",
     emailUpload: "Importer un .eml ou .txt",
     emailRun: "Trier les emails",
     emailRunning: "Tri en cours…",
@@ -164,7 +164,7 @@ const dict = {
     sending: "Envoi…",
     drafting: "Le courant rédige…",
     tonalityLabel: "Tonalité",
-    giftNote: "Un petit cadeau pensé pour rendre tes journées plus douces et plus claires.",
+    demoNote: "Philia est une démo : tâches, révisions, agenda et emails d'exemple. Le contenu d'exemple est fictif.",
   },
   en: {
     tagline: "I help you make the day productive",
@@ -231,7 +231,7 @@ const dict = {
     emailTriageHint:
       "Paste one or more emails. Philia sorts them calmly, and sends nothing.",
     emailPaste: "Paste your emails here…",
-    emailLoadTest: "Load test email (Zélia)",
+    emailLoadTest: "Load test email (Camille)",
     emailUpload: "Import an .eml or .txt",
     emailRun: "Sort emails",
     emailRunning: "Sorting…",
@@ -329,7 +329,7 @@ const dict = {
     sending: "Sending…",
     drafting: "The current is writing…",
     tonalityLabel: "Tone",
-    giftNote: "A small gift, meant to make your days softer and clearer.",
+    demoNote: "Philia is a demo: tasks, revision, calendar, and sample emails. Sample content is fictional.",
   },
 } as const;
 

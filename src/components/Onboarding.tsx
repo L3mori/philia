@@ -31,7 +31,7 @@ export function Onboarding() {
         <div className="fade-in flex flex-1 flex-col">
           <h1 className="text-[1.9rem] font-semibold leading-[1.15] tracking-tight">{t(lang, "welcomeTitle")}</h1>
           <p className="mt-4 text-[1.05rem] leading-relaxed text-muted">{t(lang, "welcomeBody")}</p>
-          <p className="mt-5 text-sm leading-relaxed text-muted">{t(lang, "giftNote")}</p>
+          <p className="mt-5 text-sm leading-relaxed text-muted">{t(lang, "demoNote")}</p>
           <div className="mt-auto pt-8">
             <PrimaryButton className="w-full" onClick={() => setStep(1)}>
               {t(lang, "continue")}
