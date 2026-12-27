@@ -36,11 +36,6 @@ yarn-error.log*
 # vercel
 .vercel
 
-# eve
-.eve
-**/.eve
-**/.output
-agents/**/node_modules
 src/app/_api_github_pages
 
 # typescript

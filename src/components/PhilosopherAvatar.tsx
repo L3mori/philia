@@ -86,7 +86,3 @@ export function PhilosopherAvatar({
     </span>
   );
 }
-
-export function philosopherPalette(mentorId: MentorId) {
-  return PALETTES[mentorId];
-}

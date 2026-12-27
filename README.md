@@ -1,6 +1,6 @@
 # Philia
 
-Philia is a Progressive Web App that helps you run a productive day: today's tasks, revision, and simple advice from five philosophical mentors. It keeps personal data on the device in `localStorage`. Live AI, Gmail, and Google Calendar run on the Vercel app. Privacy details are on `/privacy`.
+Philia is a Progressive Web App that helps you run a productive day: today's tasks, revision, and simple advice from five philosophical currents. It keeps personal data on the device in `localStorage`. Live AI, Gmail, and Google Calendar run on the Vercel app. Privacy details are on `/privacy`.
 
 **Live app:** [https://philia-vert.vercel.app](https://philia-vert.vercel.app)
 
@@ -23,7 +23,7 @@ Vercel uses the default Next.js build, including `/api/agent`, `/api/email-triag
 npm run build
 ```
 
-This also builds the Eve email-triage agent. For local production, run `npm run build` then `npm start`.
+For local production, run `npm run build` then `npm start`.
 
 GitHub Pages uses a static export:
 
@@ -33,7 +33,7 @@ GITHUB_PAGES=true npm run build
 
 The static files are written to `out/`. On GitHub Pages, current replies and email drafts fall back to in-character local answers because the API routes are not available. Pushes to `main` deploy automatically through GitHub Actions.
 
-On Vercel, the personal agent and email triage use the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, the deployment can still authenticate with the project's OIDC token for Eve; `/api/agent` falls back to a local in-character reply when the key is missing.
+On Vercel, the personal agent and email triage use the AI Gateway with `google/gemini-2.5-flash-lite`. Set `AI_GATEWAY_API_KEY` so model calls use that key when it is present. If the key is unset, `/api/agent` falls back to a local in-character reply.
 
 Live Gmail and Google Calendar connection uses Google OAuth 2.0. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the Vercel project. Optional: `AUTH_SECRET` for cookie encryption; if it is unset, Philia derives the key from `GOOGLE_CLIENT_SECRET`. Authorized redirect URI: `https://philia-vert.vercel.app/api/auth/google/callback`. The GitHub Pages static export cannot run these server routes; use [https://philia-vert.vercel.app](https://philia-vert.vercel.app) for Google sign-in.
 

@@ -56,17 +56,6 @@ export function formatChatPreviewTime(iso: string, lang: Lang): string {
   return formatShortDate(todayKey(date), lang);
 }
 
-export function greetingForHour(hour: number, lang: Lang): string {
-  if (lang === "fr") {
-    if (hour < 12) return "Bonjour";
-    if (hour < 18) return "Bel après-midi";
-    return "Bonsoir";
-  }
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
 export function uid(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }

@@ -12,7 +12,6 @@ import type {
   EmailCategory,
   EmailTriageResult,
   Lang,
-  LlmSettings,
   MentorId,
   SuggestedCalendarEvent,
 } from "./types";
@@ -291,81 +290,4 @@ export function localEmailTriage(options: {
       maxim,
     };
   });
-}
-
-export async function enhanceTriageWithUserLlm(options: {
-  raw: string;
-  lang: Lang;
-  mentorId: MentorId;
-  name: string;
-  settings: LlmSettings;
-  current: EmailTriageResult[];
-  now?: string;
-  timezone?: string;
-}): Promise<EmailTriageResult[] | null> {
-  const { settings, lang, mentorId, name, raw, current } = options;
-  const anchor = makeDateAnchor({ now: options.now, timezone: options.timezone });
-  if (!settings.provider || !settings.apiKey.trim()) return null;
-
-  const instruction =
-    lang === "fr"
-      ? `Tu aides une étudiante à trier ses emails. Aujourd'hui = ${anchor.todayKey}. Fuseau = ${anchor.timeZone}. Résous demain/aujourd'hui à partir de cette date. N'invente aucune année. Réponds uniquement en JSON valide, un tableau d'objets avec: subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Prénom: ${name}.\n\n${raw}`
-      : `Help a student triage emails. Today = ${anchor.todayKey}. Timezone = ${anchor.timeZone}. Resolve tomorrow/today from this date. Never invent a year. Reply only with valid JSON: an array of objects with subject, category (urgent|studies|personal|noise), summary, deadline, nextStep, suggestedReply, maxim. Mentor: ${mentorId}. Name: ${name}.\n\n${raw}`;
-
-  try {
-    let text: string | null = null;
-    if (settings.provider === "gemini") {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: instruction }] }],
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      };
-      text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
-    } else {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${settings.apiKey.trim()}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
-          temperature: 0.3,
-          messages: [{ role: "user", content: instruction }],
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      text = data.choices?.[0]?.message?.content ?? null;
-    }
-    if (!text) return null;
-    const jsonMatch = text.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) return null;
-    const parsed = JSON.parse(jsonMatch[0]) as Partial<EmailTriageResult>[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return null;
-    return parsed.slice(0, 12).map((item, index) => ({
-      ...(current[index] ?? current[0]),
-      id: current[index]?.id ?? uid("mail"),
-      subject: item.subject || current[index]?.subject || "",
-      category: (["urgent", "studies", "personal", "noise"] as EmailCategory[]).includes(
-        item.category as EmailCategory,
-      )
-        ? (item.category as EmailCategory)
-        : (current[index]?.category ?? "personal"),
-      summary: item.summary || current[index]?.summary || "",
-      deadline: item.deadline || current[index]?.deadline || "",
-      nextStep: item.nextStep || current[index]?.nextStep || "",
-      suggestedReply: item.suggestedReply || current[index]?.suggestedReply || "",
-      maxim: item.maxim || current[index]?.maxim || "",
-    }));
-  } catch {
-    return null;
-  }
 }

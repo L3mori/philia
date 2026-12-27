@@ -139,10 +139,6 @@ a {
   border-color: var(--ink);
 }
 
-.gold-label {
-  color: var(--gold-ink);
-}
-
 .check-done {
   background: var(--sage);
   border-color: var(--sage);

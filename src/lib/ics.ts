@@ -147,42 +147,6 @@ export function downloadIcs(event: CalendarEvent): void {
   );
 }
 
-export function calendarToIcs(events: CalendarEvent[]): string {
-  const stamp = toIcsStamp(new Date());
-  const blocks = events.map((event) => {
-    const start = combineDateTime(event.date, event.time || "09:00");
-    const end = new Date(start.getTime() + 60 * 60 * 1000);
-    const summary = event.title.replace(/\n/g, " ");
-    const description = (event.notes || "").replace(/\n/g, "\\n");
-    return [
-      "BEGIN:VEVENT",
-      `UID:${event.id}@philia.app`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${toIcsStamp(start)}`,
-      `DTEND:${toIcsStamp(end)}`,
-      `SUMMARY:${summary}`,
-      description ? `DESCRIPTION:${description}` : "",
-      "END:VEVENT",
-    ]
-      .filter(Boolean)
-      .join("\r\n");
-  });
-
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Philia//FR",
-    "CALSCALE:GREGORIAN",
-    ...blocks,
-    "END:VCALENDAR",
-    "",
-  ].join("\r\n");
-}
-
-export function downloadCalendar(events: CalendarEvent[]): void {
-  triggerDownload("philia-agenda.ics", calendarToIcs(events));
-}
-
 export function mergeEvents(existing: CalendarEvent[], incoming: CalendarEvent[]): CalendarEvent[] {
   const seen = new Set(existing.map((event) => `${event.title}|${event.date}|${event.time}`));
   const next = [...existing];

@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { withEve } from "eve/next";
 
 const isGithubPages = process.env.GITHUB_PAGES === "true";
 const basePath = isGithubPages ? "/philia" : "";
@@ -26,4 +25,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default isGithubPages ? nextConfig : withEve(nextConfig);
+export default nextConfig;
