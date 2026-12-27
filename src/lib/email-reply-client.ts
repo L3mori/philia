@@ -1,4 +1,5 @@
 import { withBasePath } from "./base-path";
+import { cleanHumanTextOrFallback } from "./clean-human-text";
 import { localPhilosopherReply } from "./email-reply";
 import type { Lang, MentorId, Tonality } from "./types";
 
@@ -29,8 +30,8 @@ export async function draftPhilosopherReply(options: {
       };
       if (data.ok && data.subject && data.body) {
         return {
-          subject: data.subject,
-          body: data.body,
+          subject: cleanHumanTextOrFallback(data.subject, data.subject),
+          body: cleanHumanTextOrFallback(data.body, data.body),
           mode: data.mode === "gateway" ? "gateway" : "local",
         };
       }
@@ -41,5 +42,9 @@ export async function draftPhilosopherReply(options: {
     window.clearTimeout(timer);
   }
   const local = localPhilosopherReply(options);
-  return { ...local, mode: "local" };
+  return {
+    subject: cleanHumanTextOrFallback(local.subject, local.subject),
+    body: cleanHumanTextOrFallback(local.body, local.body),
+    mode: "local",
+  };
 }

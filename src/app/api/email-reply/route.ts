@@ -1,5 +1,6 @@
 import { createGateway, generateText, Output } from "ai";
 import { NextResponse } from "next/server";
+import { cleanHumanText, cleanHumanTextOrFallback } from "@/lib/clean-human-text";
 import { localPhilosopherReply } from "@/lib/email-reply";
 import { emailReplyOutputSchema } from "@/lib/email-reply-schema";
 import { MENTORS } from "@/lib/mentors";
@@ -54,6 +55,7 @@ function replyPrompt(options: {
       "Le texte doit pouvoir être envoyé à un professeur, un collègue ou un ami. Humain, naturel.",
       "Si le courant est nihiliste ou la tonalité ironique, tu peux être plus sec, sans être impoli.",
       "Pas de citation inventée, pas de ton robot, pas de signature du philosophe.",
+      "N'écris jamais de JSON, de noms d'actions internes, ni de syntaxe du type add_task ou draft_email.",
       `Signe avec le prénom ${who}.`,
       "Réponds uniquement avec subject et body.",
       "",
@@ -72,6 +74,7 @@ function replyPrompt(options: {
     "The text must be sendable to a professor, colleague, or friend. Human, natural.",
     "If the current is nihilist or the tone is ironic, you may be drier, without being rude.",
     "No invented quotations, no robotic tone, no philosopher signature.",
+    "Never write JSON, internal action names, or syntax such as add_task or draft_email.",
     `Sign with the first name ${who}.`,
     "Reply only with subject and body.",
     "",
@@ -114,14 +117,16 @@ export async function POST(request: Request) {
           temperature: 0.7,
           timeout: 9000,
         });
-        if (output?.subject?.trim() && output.body?.trim()) {
+        const subjectText = cleanHumanText(output?.subject ?? "");
+        const bodyText = cleanHumanText(output?.body ?? "");
+        if (subjectText && bodyText) {
           return NextResponse.json({
             ok: true,
             mode: "gateway",
             philosopherId,
             tonality,
-            subject: output.subject.trim(),
-            body: output.body.trim(),
+            subject: subjectText,
+            body: bodyText,
           });
         }
       } catch {
@@ -134,8 +139,8 @@ export async function POST(request: Request) {
       mode: "local",
       philosopherId,
       tonality,
-      subject: fallback.subject,
-      body: fallback.body,
+      subject: cleanHumanTextOrFallback(fallback.subject, fallback.subject),
+      body: cleanHumanTextOrFallback(fallback.body, fallback.body),
     });
   } catch {
     return NextResponse.json({ ok: false, error: "reply_failed" }, { status: 500 });
