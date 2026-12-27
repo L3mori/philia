@@ -18,11 +18,11 @@ import type {
 
 const SAMPLE_TRIAGE_MAILBOX: Record<Lang, string> = {
   fr: `From: Scolarité Université <scolarite@univ-exemple.fr>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: Rappel — partiel de droit constitutionnel le 8 janvier
 Date: 26 décembre 2026
 
-Bonjour Camille,
+Bonjour Zora,
 
 Petit rappel : le partiel de droit constitutionnel a lieu le jeudi 8 janvier 2027 à 9h00, amphi B.
 Merci de déposer votre fiche de lecture sur Moodle avant le 5 janvier 2027 à 23h59.
@@ -31,27 +31,27 @@ Cordialement,
 Service de la scolarité
 
 From: Léa Martin <lea.martin@example.com>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: Café demain ?
 Date: 26 décembre 2026
 
-Coucou Camille,
+Coucou Zora,
 Tu es libre demain vers 16h pour un café près de la BU ? J'ai besoin de souffler un peu avant les révisions.
 Léa
 
 From: Campus Weekly <news@campusweekly.example>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: Les bons plans de janvier + 20 % sur les agendas
 Date: 26 décembre 2026
 
 Cette semaine : soldes d'hiver, playlists d'étude et notre sélection de cafés ouverts tard.
 Voir dans le navigateur | Se désinscrire`,
   en: `From: University Registry <registry@univ-example.edu>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: Reminder — constitutional law exam on 8 January
 Date: 26 December 2026
 
-Hello Camille,
+Hello Zora,
 
 A quick reminder: the constitutional law exam is on Thursday 8 January 2027 at 9:00, hall B.
 Please upload your reading sheet to Moodle before 5 January 2027 at 23:59.
@@ -60,16 +60,16 @@ Best regards,
 Student Registry
 
 From: Lea Martin <lea.martin@example.com>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: Coffee tomorrow?
 Date: 26 December 2026
 
-Hi Camille,
+Hi Zora,
 Are you free tomorrow around 4pm for a coffee near the library? I need a short break before revision week.
 Lea
 
 From: Campus Weekly <news@campusweekly.example>
-To: camille.demo@example.com
+To: zora.demo@example.com
 Subject: January campus deals + 20% off planners
 Date: 26 December 2026
 

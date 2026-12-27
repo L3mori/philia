@@ -54,7 +54,7 @@ function greeting(lang: Lang, from: string): string {
 }
 
 function closing(lang: Lang, name: string): string {
-  const who = name.trim() || "Camille";
+  const who = name.trim() || "Zora";
   return lang === "fr" ? `Bien à vous,\n${who}` : `Best regards,\n${who}`;
 }
 
