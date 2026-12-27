@@ -66,6 +66,7 @@ export interface Task {
   done: boolean;
   priority?: TaskPriority;
   due?: string;
+  revision?: boolean;
 }
 
 export type AgentAction =

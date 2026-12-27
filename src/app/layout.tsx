@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   ),
   title: "Philia",
   description:
-    "Compagnon de pensée et de quotidien — un cadeau philosophique pour organiser ses journées, ses études et ses soirées.",
+    "Je t'aide à réussir une journée productive : tâches, révisions et conseils simples.",
   applicationName: "Philia",
   appleWebApp: {
     capable: true,
@@ -60,8 +60,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F3EFE8" },
-    { media: "(prefers-color-scheme: dark)", color: "#161411" },
+    { media: "(prefers-color-scheme: light)", color: "#F7F7F8" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
   ],
 };
 

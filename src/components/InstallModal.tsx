@@ -14,7 +14,7 @@ export function InstallModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center">
       <div className="card safe-bottom w-full max-w-[400px] p-5 fade-in">
-        <p className="serif text-2xl">{t(lang, "installTitle")}</p>
+        <p className="text-xl font-semibold tracking-tight">{t(lang, "installTitle")}</p>
         <ol className="mt-4 space-y-3 text-[1.02rem] leading-relaxed">
           <li className="flex gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--gold-soft)] font-semibold">

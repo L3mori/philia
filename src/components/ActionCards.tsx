@@ -40,7 +40,7 @@ export function ActionCards({
             .filter((line, i) => line || i > 1)
             .join("\n");
           return (
-            <div key={`${action.type}-${index}`} className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
+            <div key={`${action.type}-${index}`} className="border-t border-[var(--line)] py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t(lang, "emailDraft")}</p>
               {action.to && <p className="mt-1 text-sm text-muted">{action.to}</p>}
               <p className="mt-1 font-semibold">{action.subject}</p>
@@ -64,7 +64,7 @@ export function ActionCards({
 
         if (action.type === "daily_plan") {
           return (
-            <div key={`${action.type}-${index}`} className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
+            <div key={`${action.type}-${index}`} className="border-t border-[var(--line)] py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">{action.title}</p>
               <ol className="mt-3 space-y-2">
                 {action.blocks.map((block, blockIndex) => (
@@ -84,7 +84,7 @@ export function ActionCards({
         return (
           <p
             key={`${action.type}-${index}`}
-            className="inline-flex min-h-9 items-center rounded-full bg-[var(--sage-soft)] px-3 text-sm text-[var(--sage)]"
+            className="text-sm text-muted"
           >
             {actionLabel(lang, action)}
           </p>

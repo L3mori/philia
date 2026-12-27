@@ -11,7 +11,7 @@ export function Card({
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="serif text-[1.45rem] leading-tight text-ink">{children}</h2>;
+  return <h2 className="section-label">{children}</h2>;
 }
 
 export function PrimaryButton({

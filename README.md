@@ -1,6 +1,6 @@
 # Philia
 
-Philia is a Progressive Web App companion for daily life, guided by five philosophical mentors who text like real friends. It keeps personal data on the device in `localStorage`. Live AI, Gmail, and Google Calendar run on the Vercel app.
+Philia is a Progressive Web App that helps you run a productive day: today's tasks, revision, and simple advice from five philosophical mentors. It keeps personal data on the device in `localStorage`. Live AI, Gmail, and Google Calendar run on the Vercel app. Privacy details are on `/privacy`.
 
 **Live app:** [https://philia-vert.vercel.app](https://philia-vert.vercel.app)
 

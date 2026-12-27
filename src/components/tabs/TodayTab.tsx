@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
-import { daysUntil, formatLongDate, formatShortDate, greetingForHour, uid } from "@/lib/dates";
+import { daysUntil, formatLongDate, formatShortDate, todayKey, uid } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { MENTORS } from "@/lib/mentors";
-import type { MentorId } from "@/lib/types";
+import type { MentorId, TaskPriority } from "@/lib/types";
+import { FocusTimer } from "../FocusTimer";
 import { GoogleConnectCard } from "../GoogleConnectCard";
-import { PhilosopherAvatar } from "../PhilosopherAvatar";
-import { Card, PrimaryButton, SectionTitle } from "../ui";
 
 export function TodayTab({
   onToast,
@@ -21,34 +19,49 @@ export function TodayTab({
   const { state, setState } = usePhilia();
   const { ready: googleReady, status: googleStatus, syncCalendar } = useGoogle();
   const lang = state.lang;
-  const [draft, setDraft] = useState("");
   const [taskDraft, setTaskDraft] = useState("");
-  const mentor = MENTORS[state.mentorId];
+  const [revision, setRevision] = useState(false);
+  const [priority, setPriority] = useState<TaskPriority | undefined>(undefined);
+  const today = todayKey();
 
   useEffect(() => {
     if (!googleReady || !googleStatus.connected) return;
     void syncCalendar();
   }, [googleReady, googleStatus.connected, syncCalendar]);
 
+  const todayEvents = useMemo(
+    () =>
+      [...state.events]
+        .filter((event) => event.date === today || daysUntil(event.date) === 0)
+        .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)),
+    [state.events, today],
+  );
   const upcoming = useMemo(
     () =>
       [...state.events]
-        .filter((event) => daysUntil(event.date) >= 0)
+        .filter((event) => daysUntil(event.date) > 0)
         .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
-        .slice(0, 4),
+        .slice(0, 3),
     [state.events],
   );
   const openTasks = state.tasks.filter((task) => !task.done);
-  const doneTasks = state.tasks.filter((task) => task.done).slice(0, 3);
+  const doneTasks = state.tasks.filter((task) => task.done);
+  const total = state.tasks.length;
+  const doneCount = doneTasks.length;
 
   function addTask() {
     const title = taskDraft.trim();
     if (!title) return;
     setState((prev) => ({
       ...prev,
-      tasks: [{ id: uid("task"), title, done: false }, ...prev.tasks],
+      tasks: [
+        { id: uid("task"), title, done: false, revision, priority },
+        ...prev.tasks,
+      ],
     }));
     setTaskDraft("");
+    setRevision(false);
+    setPriority(undefined);
   }
 
   function toggleTask(id: string) {
@@ -59,104 +72,61 @@ export function TodayTab({
   }
 
   return (
-    <div className="fade-in space-y-4 px-4 pb-28">
-      <header>
+    <div className="fade-in space-y-7 px-4 pb-28">
+      <header className="space-y-2">
         <p className="text-sm text-muted">{formatLongDate(new Date(), lang)}</p>
-        <h1 className="serif mt-1 text-[2.2rem] leading-none">
-          {greetingForHour(new Date().getHours(), lang)}, {state.name || t(lang, "greetingFallback")}
+        <h1 className="text-[1.85rem] font-semibold leading-tight tracking-tight">
+          {t(lang, "today")}
         </h1>
+        <p className="text-[1.02rem] leading-relaxed text-muted">{t(lang, "productiveLead")}</p>
+        <GoogleConnectCard lang={lang} onToast={onToast} row />
       </header>
 
-      <Card>
-        <div className="mb-3 flex items-center gap-3">
-          <PhilosopherAvatar mentorId={state.mentorId} size={40} />
-          <div>
-            <p className="font-semibold">{mentor.short[lang]}</p>
-            <p className="text-sm text-muted">{mentor.vibe[lang]}</p>
-          </div>
+      <section>
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="section-label">{t(lang, "prioritiesToday")}</h2>
+          {total > 0 && (
+            <p className="num text-sm text-muted">{t(lang, "taskProgress", { done: doneCount, total })}</p>
+          )}
         </div>
         <div className="flex gap-2">
-          <input
-            className="field"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={t(lang, "quickAskPlaceholder")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && draft.trim()) {
-                onAskPhilosopher(draft.trim());
-                setDraft("");
-              }
-            }}
-          />
-          <PrimaryButton
-            onClick={() => {
-              if (!draft.trim()) return;
-              onAskPhilosopher(draft.trim());
-              setDraft("");
-            }}
-          >
-            {t(lang, "send")}
-          </PrimaryButton>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(
-            [
-              ["promptPlanDay", t(lang, "promptPlanDay")],
-              ["promptUrgentMail", t(lang, "promptUrgentMail")],
-              ["promptAddTask", t(lang, "promptAddTask")],
-            ] as const
-          ).map(([key, label]) => (
-            <button key={key} className="chip text-sm" onClick={() => onAskPhilosopher(label)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <Card>
-        <GoogleConnectCard lang={lang} onToast={onToast} />
-      </Card>
-
-      <Card>
-        <SectionTitle>{t(lang, "nextEvents")}</SectionTitle>
-        <ul className="mt-3 space-y-2">
-          {upcoming.length === 0 && <p className="text-sm text-muted">{t(lang, "noEvents")}</p>}
-          {upcoming.map((event) => (
-            <li key={event.id} className="flex items-start justify-between gap-3 rounded-2xl bg-[var(--bg)] px-3 py-3">
-              <div>
-                <p className="font-semibold">{event.title}</p>
-                <p className="text-sm text-muted">
-                  {formatShortDate(event.date, lang)}
-                  {event.time ? ` · ${event.time}` : ""}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card>
-        <SectionTitle>{t(lang, "tasks")}</SectionTitle>
-        <div className="mt-3 flex gap-2">
           <input
             className="field"
             value={taskDraft}
             onChange={(e) => setTaskDraft(e.target.value)}
             placeholder={t(lang, "priorityPlaceholder")}
             onKeyDown={(e) => {
-              if (e.key === "Enter") addTask();
+              if (e.key === "enter" || e.key === "Enter") addTask();
             }}
           />
-          <PrimaryButton onClick={addTask}>{t(lang, "add")}</PrimaryButton>
+          <button className="btn btn-primary shrink-0" onClick={addTask}>
+            {t(lang, "add")}
+          </button>
         </div>
-        <ul className="mt-3 space-y-2">
+        <div className="mt-2 flex gap-3 text-sm">
+          <button
+            className={`quiet-link ${revision ? "font-semibold" : "text-muted"}`}
+            onClick={() => setRevision((value) => !value)}
+            aria-pressed={revision}
+          >
+            {t(lang, "revisionTag")}
+          </button>
+          <button
+            className={`quiet-link ${priority === "high" ? "font-semibold" : "text-muted"}`}
+            onClick={() => setPriority((value) => (value === "high" ? undefined : "high"))}
+            aria-pressed={priority === "high"}
+          >
+            {t(lang, "priorityHigh")}
+          </button>
+        </div>
+        <ul className="hairline-list mt-3">
           {openTasks.length === 0 && doneTasks.length === 0 && (
-            <p className="text-sm text-muted">{t(lang, "noTasks")}</p>
+            <li className="py-3 text-sm text-muted">{t(lang, "noTasks")}</li>
           )}
           {[...openTasks, ...doneTasks].map((task) => (
-            <li key={task.id} className="flex items-center gap-3">
+            <li key={task.id} className="flex items-center gap-3 py-2">
               <button
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-lg font-bold ${
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${
                   task.done ? "check-done" : "border-[var(--line)] bg-[var(--bg-elev)]"
                 }`}
                 onClick={() => toggleTask(task.id)}
@@ -164,11 +134,59 @@ export function TodayTab({
               >
                 {task.done ? "✓" : ""}
               </button>
-              <p className={`flex-1 leading-snug ${task.done ? "text-muted line-through" : ""}`}>{task.title}</p>
+              <div className="min-w-0 flex-1">
+                <p className={`leading-snug ${task.done ? "text-muted line-through" : ""}`}>{task.title}</p>
+                {(task.revision || task.priority === "high") && (
+                  <p className="text-xs text-muted">
+                    {[task.revision ? t(lang, "revisionTag") : "", task.priority === "high" ? t(lang, "priorityHigh") : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+              </div>
             </li>
           ))}
         </ul>
-      </Card>
+      </section>
+
+      <section>
+        <h2 className="section-label mb-3">{t(lang, "revisionCorner")}</h2>
+        <FocusTimer lang={lang} />
+        <div className="mt-4 flex flex-col items-start gap-2">
+          {[t(lang, "promptPlanDay"), t(lang, "promptSplitRevision"), t(lang, "promptWiseStart")].map((label) => (
+            <button key={label} className="quiet-link text-left text-[0.98rem]" onClick={() => onAskPhilosopher(label)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="section-label mb-3">{t(lang, "nextEvents")}</h2>
+        <ul className="hairline-list">
+          {todayEvents.length === 0 && upcoming.length === 0 && (
+            <li className="py-3 text-sm text-muted">{t(lang, "noEvents")}</li>
+          )}
+          {todayEvents.map((event) => (
+            <li key={event.id} className="py-3">
+              <p className="font-medium">{event.title}</p>
+              <p className="text-sm text-muted">
+                {t(lang, "countdownToday")}
+                {event.time ? ` · ${event.time}` : ""}
+              </p>
+            </li>
+          ))}
+          {upcoming.map((event) => (
+            <li key={event.id} className="py-3">
+              <p className="font-medium">{event.title}</p>
+              <p className="text-sm text-muted">
+                {formatShortDate(event.date, lang)}
+                {event.time ? ` · ${event.time}` : ""}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

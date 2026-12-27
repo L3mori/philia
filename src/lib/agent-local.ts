@@ -83,7 +83,9 @@ export function localAgentReply(options: {
   const mentor = MENTORS[mentorId];
   const actions: AgentAction[] = [];
 
-  const wantsPlan = /planif|plan my|journée|journee|afternoon|après-midi|apres-midi|organise/.test(lower);
+  const wantsPlan = /planif|plan my|journée productive|journee productive|productive day|afternoon|après-midi|apres-midi|organise/.test(lower);
+  const wantsRevision = /révision|revision|réviser|reviser|exam|partiel|découpe|decoupe|break my revision|étapes|etapes/.test(lower);
+  const wantsStart = /conseil sage|me lancer|help me start|wise advice|par où commencer|par ou commencer/.test(lower);
   const wantsMail = /email|e-mail|mail|gmail|urgent|courriel/.test(lower);
   const wantsAdd = /ajoute|add a task|add task|nouvelle tâche|nouvelle tache|crée une tâche/.test(lower);
   const wantsComplete = /termin(e|er)|complete|coche|done|fini/.test(lower);
@@ -130,6 +132,43 @@ export function localAgentReply(options: {
     }
   }
 
+  if (wantsRevision) {
+    const first =
+      context.tasks.find((task) => !task.done && task.revision)?.title ||
+      context.tasks.find((task) => !task.done)?.title ||
+      (lang === "fr" ? "Réviser 15 minutes sans notes" : "Revise for 15 minutes without notes");
+    actions.push({
+      type: "add_task",
+      title: lang === "fr" ? `Révision · ${first}` : `Revision · ${first}`,
+      priority: "high",
+    });
+    return {
+      reply:
+        lang === "fr"
+          ? `On découpe sans se noyer. D'abord 10 minutes pour relire, puis 15 minutes de rappel actif sans notes, puis tu notes 3 points flous. J'ajoute la première étape à tes tâches.`
+          : `Let's split this without drowning. First 10 minutes of rereading, then 15 minutes of active recall with no notes, then write down 3 fuzzy points. I am adding the first step to your tasks.`,
+      actions,
+    };
+  }
+
+  if (wantsStart) {
+    const next = context.tasks.find((task) => !task.done);
+    if (next) {
+      actions.push({ type: "add_task", title: lang === "fr" ? `Commencer : ${next.title}` : `Start: ${next.title}` });
+    }
+    return {
+      reply:
+        lang === "fr"
+          ? next
+            ? `Pas besoin d'une journée parfaite. Ouvre « ${next.title} » et tiens 10 minutes. Le reste pourra suivre, sans culpabilité.`
+            : "Choisis une seule chose réelle, petite, et commence 10 minutes. Une journée productive tient souvent à ce premier geste."
+          : next
+            ? `You do not need a perfect day. Open “${next.title}” and stay with it for 10 minutes. The rest can follow, without guilt.`
+            : "Choose one real, small thing and start for 10 minutes. A productive day often hangs on that first gesture.",
+      actions,
+    };
+  }
+
   if (wantsPlan) {
     const blocks = planBlocks(lang, context.events, context.tasks);
     actions.push({
@@ -140,8 +179,8 @@ export function localAgentReply(options: {
     return {
       reply:
         lang === "fr"
-          ? `${mentor.short.fr} ici. Voici un plan simple, à partir de ce que j'ai sous la main. On avance une case à la fois.`
-          : `${mentor.short.en} here. Here is a simple plan from what I can see. One block at a time.`,
+          ? `${mentor.short.fr} ici. Voici un plan simple et tenable, à partir de ce que j'ai sous la main. On avance une case à la fois, avec de l'air entre les blocs.`
+          : `${mentor.short.en} here. Here is a simple, sustainable plan from what I can see. One block at a time, with air between them.`,
       actions,
     };
   }

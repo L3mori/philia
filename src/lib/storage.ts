@@ -51,6 +51,7 @@ function migrateTasks(parsed: Partial<AppState>): Task[] {
         done: Boolean(task.done),
         priority: task.priority,
         due: task.due,
+        revision: Boolean(task.revision),
       }));
   }
   const today = todayKey();

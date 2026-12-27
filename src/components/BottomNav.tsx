@@ -4,10 +4,10 @@ import { t } from "@/lib/i18n";
 import type { Lang, TabId } from "@/lib/types";
 
 const TABS: { id: TabId; icon: string }[] = [
-  { id: "today", icon: "☀" },
-  { id: "messages", icon: "💬" },
-  { id: "emails", icon: "✉" },
-  { id: "agenda", icon: "▦" },
+  { id: "today", icon: "○" },
+  { id: "messages", icon: "◇" },
+  { id: "emails", icon: "□" },
+  { id: "agenda", icon: "▤" },
 ];
 
 export function BottomNav({
@@ -27,7 +27,7 @@ export function BottomNav({
           return (
             <li key={item.id}>
               <button
-                className={`flex min-h-[56px] w-full flex-col items-center justify-center rounded-2xl px-1 text-[11px] font-semibold ${
+                className={`flex min-h-[56px] w-full flex-col items-center justify-center px-1 text-[11px] font-semibold ${
                   active ? "text-ink" : "text-muted"
                 }`}
                 onClick={() => onChange(item.id)}

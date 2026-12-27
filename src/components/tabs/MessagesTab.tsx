@@ -116,14 +116,14 @@ export function MessagesTab({
   if (!threadId) {
     return (
       <div className="fade-in px-4 pb-28">
-        <h1 className="serif text-[2.1rem]">{t(lang, "messages")}</h1>
-        <ul className="mt-4 space-y-2">
+        <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "messages")}</h1>
+        <ul className="hairline-list mt-4">
           {contacts.map(({ id, last }) => {
             const mentor = MENTORS[id];
             return (
               <li key={id}>
                 <button
-                  className="card flex w-full items-center gap-3 p-3 text-left"
+                  className="flex w-full items-center gap-3 py-3 text-left"
                   onClick={() => {
                     onOpenThread(id);
                   }}
@@ -197,8 +197,8 @@ export function MessagesTab({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {[t(lang, "promptPlanDay"), t(lang, "promptUrgentMail"), t(lang, "promptAddTask")].map((label) => (
-          <button key={label} className="chip text-sm" disabled={busy} onClick={() => void send(label, threadId)}>
+        {[t(lang, "promptPlanDay"), t(lang, "promptSplitRevision"), t(lang, "promptWiseStart")].map((label) => (
+          <button key={label} className="quiet-link text-sm" disabled={busy} onClick={() => void send(label, threadId)}>
             {label}
           </button>
         ))}
