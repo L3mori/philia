@@ -9,7 +9,9 @@ import type {
   AgentRequestMessage,
   Lang,
   MentorId,
+  Tonality,
 } from "./types";
+import { applyTonality } from "./tonality";
 
 export interface AgentTurnResult {
   reply: string;
@@ -22,6 +24,7 @@ export async function askPhilosopherAgent(options: {
   messages: AgentRequestMessage[];
   language: Lang;
   clientContext: AgentClientContext;
+  tonality?: Tonality;
 }): Promise<AgentTurnResult> {
   const lastUser = [...options.messages].reverse().find((message) => message.role === "user")?.text ?? "";
   const language = resolveReplyLang(options.language, lastUser);
@@ -39,6 +42,7 @@ export async function askPhilosopherAgent(options: {
         messages: options.messages,
         language,
         clientContext: options.clientContext,
+        tonality: options.tonality ?? "doux",
       }),
     });
     if (response.ok) {
@@ -68,5 +72,10 @@ export async function askPhilosopherAgent(options: {
     messages: options.messages,
     context: options.clientContext,
   });
-  return { ...local, actions: sanitizeActions(local.actions), mode: "local" };
+  return {
+    ...local,
+    reply: applyTonality(local.reply, options.tonality ?? "doux", language),
+    actions: sanitizeActions(local.actions),
+    mode: "local",
+  };
 }

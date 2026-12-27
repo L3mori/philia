@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as TriageRequest;
     const raw = (body.raw ?? "").trim();
     const lang: Lang = body.lang === "en" ? "en" : "fr";
-    const mentorId: MentorId = body.mentorId ?? "schopenhauer";
+    const mentorId: MentorId = body.mentorId ?? "stoic";
     const name = body.name ?? "";
     if (!raw) {
       return NextResponse.json({ ok: false, error: "empty" }, { status: 400 });

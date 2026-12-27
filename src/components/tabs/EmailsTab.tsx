@@ -416,6 +416,7 @@ export function EmailsTab({
           email={composerEmail}
           scheduled={editing}
           defaultPhilosopher={editing?.philosopherId ?? composerPhilosopher}
+          defaultTonality={state.tonality}
           onClose={() => {
             setComposerEmail(null);
             setEditing(null);

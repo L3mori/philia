@@ -15,9 +15,10 @@ import {
   tomorrowMorning,
   tonightAt,
 } from "@/lib/schedule";
-import type { EmailTriageResult, Lang, MentorId, ScheduledEmail } from "@/lib/types";
+import type { EmailTriageResult, Lang, MentorId, ScheduledEmail, Tonality } from "@/lib/types";
 import { Icon } from "./icons";
 import { PhilosopherAvatar } from "./PhilosopherAvatar";
+import { TonalityPicker } from "./TonalityPicker";
 import { GhostButton, PrimaryButton, SoftButton } from "./ui";
 
 export function ReplyComposer({
@@ -26,6 +27,7 @@ export function ReplyComposer({
   email,
   scheduled,
   defaultPhilosopher,
+  defaultTonality,
   onClose,
   onToast,
   onSchedule,
@@ -35,6 +37,7 @@ export function ReplyComposer({
   email: EmailTriageResult | null;
   scheduled?: ScheduledEmail | null;
   defaultPhilosopher: MentorId;
+  defaultTonality: Tonality;
   onClose: () => void;
   onToast: (msg: string) => void;
   onSchedule: (draft: {
@@ -55,6 +58,7 @@ export function ReplyComposer({
   const [philosopherId, setPhilosopherId] = useState<MentorId>(
     scheduled?.philosopherId ?? defaultPhilosopher,
   );
+  const [tonality, setTonality] = useState<Tonality>(defaultTonality);
   const [to, setTo] = useState(scheduled?.to || extractEmailAddress(sourceFrom));
   const [subject, setSubject] = useState(sourceSubject);
   const [body, setBody] = useState(scheduled?.body || "");
@@ -64,7 +68,7 @@ export function ReplyComposer({
   const [customAt, setCustomAt] = useState(toDateTimeLocalValue(inOneHour()));
   const staticHost = isStaticGoogleHost() || !google.status.liveApi;
 
-  async function generate(nextPhilosopher: MentorId) {
+  async function generate(nextPhilosopher: MentorId, nextTonality = tonality) {
     setBusy(true);
     const draft = await draftPhilosopherReply({
       from: sourceFrom,
@@ -73,6 +77,7 @@ export function ReplyComposer({
       philosopherId: nextPhilosopher,
       lang,
       name,
+      tonality: nextTonality,
     });
     setSubject(draft.subject);
     setBody(draft.body);
@@ -89,6 +94,7 @@ export function ReplyComposer({
       philosopherId,
       lang,
       name,
+      tonality,
     }).then((draft) => {
       if (cancelled) return;
       setSubject(draft.subject);
@@ -170,6 +176,17 @@ export function ReplyComposer({
               <span className="pr-1 text-sm font-semibold">{MENTORS[id].short[lang]}</span>
             </button>
           ))}
+        </div>
+
+        <div className="mb-4">
+          <TonalityPicker
+            lang={lang}
+            value={tonality}
+            onChange={(next) => {
+              setTonality(next);
+              void generate(philosopherId, next);
+            }}
+          />
         </div>
 
         <label className="mb-1 block text-sm text-muted">{t(lang, "recipient")}</label>

@@ -47,10 +47,12 @@ When Google is connected, `/api/agent` can read upcoming Calendar events and rec
 
 The home-screen icon opens Philia in standalone mode with the app theme and icon.
 
-## Mentors
+## Currents
 
-- Arthur Schopenhauer
-- Marcus Aurelius
-- Seneca
-- Simone de Beauvoir
-- Albert Camus
+- Existentialiste
+- Absurdiste
+- Stoïcien
+- Nihiliste
+- Épicurien
+
+Each current can speak in four tones: Doux, Direct, Ironique, Poétique.

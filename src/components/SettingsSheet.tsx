@@ -8,6 +8,7 @@ import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { Lang, MentorId } from "@/lib/types";
 import { PhilosopherAvatar } from "./PhilosopherAvatar";
+import { TonalityPicker } from "./TonalityPicker";
 import { GhostButton, PrimaryButton } from "./ui";
 
 export function SettingsSheet({
@@ -61,6 +62,16 @@ export function SettingsSheet({
             </button>
           ))}
         </div>
+
+        <div className="mb-5">
+          <TonalityPicker
+            lang={lang}
+            value={state.tonality}
+            onChange={(tonality) => patch({ tonality })}
+          />
+        </div>
+
+        <p className="mb-5 text-sm leading-relaxed text-muted">{t(lang, "giftNote")}</p>
 
         {google.status.connected && (
           <GhostButton

@@ -1,6 +1,6 @@
 import { withBasePath } from "./base-path";
 import { localPhilosopherReply } from "./email-reply";
-import type { Lang, MentorId } from "./types";
+import type { Lang, MentorId, Tonality } from "./types";
 
 export async function draftPhilosopherReply(options: {
   from: string;
@@ -9,6 +9,7 @@ export async function draftPhilosopherReply(options: {
   philosopherId: MentorId;
   lang: Lang;
   name: string;
+  tonality?: Tonality;
 }): Promise<{ subject: string; body: string; mode: "gateway" | "local" }> {
   try {
     const response = await fetch(withBasePath("/api/email-reply"), {

@@ -13,19 +13,21 @@ import type {
   Lang,
   MentorId,
   Task,
+  Tonality,
 } from "@/lib/types";
+import { applyTonality, isTonality } from "@/lib/tonality";
+import { MENTOR_ORDER, resolveMentorId } from "@/lib/mentors";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const AGENT_MODEL_ID = "google/gemini-2.5-flash-lite";
-const MENTOR_IDS: MentorId[] = ["schopenhauer", "marcus", "seneca", "beauvoir", "camus"];
-
 interface AgentRequest {
   philosopherId?: string;
   messages?: AgentRequestMessage[];
   language?: Lang;
   clientContext?: Partial<AgentClientContext>;
+  tonality?: Tonality;
 }
 
 function gatewayApiKey(): string | undefined {
@@ -34,7 +36,7 @@ function gatewayApiKey(): string | undefined {
 }
 
 function isMentorId(value: string | undefined): value is MentorId {
-  return Boolean(value && MENTOR_IDS.includes(value as MentorId));
+  return Boolean(value && MENTOR_ORDER.includes(value as MentorId));
 }
 
 function asTasks(value: unknown): Task[] {
@@ -92,7 +94,10 @@ function emptyContext(): AgentClientContext {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as AgentRequest;
-    const philosopherId = isMentorId(body.philosopherId) ? body.philosopherId : "schopenhauer";
+    const philosopherId = isMentorId(body.philosopherId)
+      ? body.philosopherId
+      : resolveMentorId(body.philosopherId);
+    const tonality = isTonality(body.tonality) ? body.tonality : "doux";
     const messages = asMessages(body.messages);
     const lastUser = [...messages].reverse().find((message) => message.role === "user")?.text ?? "";
     if (!lastUser) {
@@ -148,6 +153,7 @@ export async function POST(request: Request) {
             googleConnected: google.connected,
             googleEmail: google.email,
             contextBlock,
+            tonality,
           }),
           messages: messages.map((message) => ({
             role: message.role === "mentor" ? ("assistant" as const) : ("user" as const),
@@ -178,7 +184,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       ok: true,
       mode: "local",
-      reply: local.reply,
+      reply: applyTonality(local.reply, tonality, language),
       actions: sanitizeActions(local.actions),
     });
     if (google.refreshed && google.session) {

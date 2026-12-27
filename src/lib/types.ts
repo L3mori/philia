@@ -1,11 +1,12 @@
 export type Lang = "fr" | "en";
 export type ThemePref = "light" | "dark" | "system";
 export type MentorId =
-  | "schopenhauer"
-  | "marcus"
-  | "seneca"
-  | "beauvoir"
-  | "camus";
+  | "existentialist"
+  | "absurdist"
+  | "stoic"
+  | "nihilist"
+  | "epicurean";
+export type Tonality = "doux" | "direct" | "ironique" | "poetique";
 export type Mood = "serene" | "overwhelmed" | "revision" | "tired" | "motivated";
 export type TabId = "today" | "messages" | "emails" | "agenda";
 export type Urgency = "urgent" | "important" | "later";
@@ -157,6 +158,7 @@ export interface AppState {
   onboarded: boolean;
   name: string;
   mentorId: MentorId;
+  tonality: Tonality;
   lang: Lang;
   theme: ThemePref;
   mood: Mood | null;

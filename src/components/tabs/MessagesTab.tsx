@@ -13,6 +13,7 @@ import { ActionCards } from "../ActionCards";
 import { PhilosopherAvatar } from "../PhilosopherAvatar";
 import { ChevronLeft, Send } from "lucide-react";
 import { Icon } from "../icons";
+import { TonalityPicker } from "../TonalityPicker";
 import { GhostButton } from "../ui";
 
 export function MessagesTab({
@@ -70,6 +71,7 @@ export function MessagesTab({
       philosopherId: mentorId,
       messages: history.map((message) => ({ role: message.role, text: message.text })),
       language: current.lang,
+      tonality: current.tonality,
       clientContext: {
         name: current.name,
         tasks: current.tasks,
@@ -139,7 +141,7 @@ export function MessagesTab({
                       </span>
                     </span>
                     <span className="mt-0.5 block truncate text-sm text-muted">
-                      {last?.text || mentor.vibe[lang]}
+                      {last?.text || mentor.epithet[lang]}
                     </span>
                   </span>
                 </button>
@@ -163,8 +165,16 @@ export function MessagesTab({
         <PhilosopherAvatar mentorId={threadId} size={40} />
         <div className="min-w-0">
           <p className="font-semibold">{mentor.short[lang]}</p>
-          <p className="truncate text-sm text-muted">{busy ? t(lang, "typing") : mentor.vibe[lang]}</p>
+          <p className="truncate text-sm text-muted">{busy ? t(lang, "typing") : mentor.epithet[lang]}</p>
         </div>
+      </div>
+
+      <div className="mb-3">
+        <TonalityPicker
+          lang={lang}
+          value={state.tonality}
+          onChange={(tonality) => setState((prev) => ({ ...prev, tonality }))}
+        />
       </div>
 
       <div className="flex flex-1 flex-col justify-end space-y-3">
