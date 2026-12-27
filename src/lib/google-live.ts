@@ -35,6 +35,20 @@ async function fetchGmailMessage(
   };
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function loadLiveGoogleSnapshot(): Promise<{
   connected: boolean;
   email?: string;
@@ -48,29 +62,79 @@ export async function loadLiveGoogleSnapshot(): Promise<{
     return { connected: false, events: [], emails: [], session: null, refreshed: false };
   }
 
-  let session = live.session;
-  let refreshed = live.refreshed;
+  const snapshot = await withTimeout(
+    loadSnapshot(live.session, live.refreshed),
+    3500,
+    {
+      connected: true,
+      email: live.session.email,
+      events: [],
+      emails: [],
+      session: live.session,
+      refreshed: live.refreshed,
+    },
+  );
+  return snapshot;
+}
+
+async function loadSnapshot(
+  startSession: GoogleSession,
+  startRefreshed: boolean,
+): Promise<{
+  connected: boolean;
+  email?: string;
+  events: CalendarEvent[];
+  emails: GoogleEmailMessage[];
+  session: GoogleSession | null;
+  refreshed: boolean;
+}> {
+  let session = startSession;
+  let refreshed = startRefreshed;
   const events: CalendarEvent[] = [];
   const emails: GoogleEmailMessage[] = [];
 
-  try {
-    const start = new Date(Date.now() - 12 * 60 * 60 * 1000);
-    const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const params = new URLSearchParams({
-      timeMin: start.toISOString(),
-      timeMax: until.toISOString(),
-      singleEvents: "true",
-      orderBy: "startTime",
-      maxResults: "25",
-    });
-    const fetched = await googleFetch(
-      session,
-      `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
-    );
-    session = fetched.session;
-    refreshed = refreshed || fetched.refreshed;
-    if (fetched.response.ok) {
-      const data = (await fetched.response.json()) as {
+  const calendarPromise = (async () => {
+    try {
+      const start = new Date(Date.now() - 12 * 60 * 60 * 1000);
+      const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const params = new URLSearchParams({
+        timeMin: start.toISOString(),
+        timeMax: until.toISOString(),
+        singleEvents: "true",
+        orderBy: "startTime",
+        maxResults: "25",
+      });
+      return await googleFetch(
+        startSession,
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
+      );
+    } catch {
+      return null;
+    }
+  })();
+
+  const gmailPromise = (async () => {
+    try {
+      const listParams = new URLSearchParams({
+        maxResults: "8",
+        q: "in:inbox",
+      });
+      return await googleFetch(
+        startSession,
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?${listParams.toString()}`,
+      );
+    } catch {
+      return null;
+    }
+  })();
+
+  const [calendarFetched, gmailListed] = await Promise.all([calendarPromise, gmailPromise]);
+
+  if (calendarFetched) {
+    session = calendarFetched.session;
+    refreshed = refreshed || calendarFetched.refreshed;
+    if (calendarFetched.response.ok) {
+      const data = (await calendarFetched.response.json()) as {
         items?: Array<{
           id?: string;
           summary?: string;
@@ -80,35 +144,25 @@ export async function loadLiveGoogleSnapshot(): Promise<{
       };
       events.push(...mapGoogleCalendarEvents(data.items ?? []));
     }
-  } catch {
-    // Calendar is optional context for the agent.
   }
 
-  try {
-    const listParams = new URLSearchParams({
-      maxResults: "8",
-      q: "in:inbox",
-    });
-    const listed = await googleFetch(
-      session,
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages?${listParams.toString()}`,
-    );
-    session = listed.session;
-    refreshed = refreshed || listed.refreshed;
-    if (listed.response.ok) {
-      const listData = (await listed.response.json()) as { messages?: Array<{ id?: string }> };
+  if (gmailListed) {
+    session = gmailListed.refreshed ? gmailListed.session : session;
+    refreshed = refreshed || gmailListed.refreshed;
+    if (gmailListed.response.ok) {
+      const listData = (await gmailListed.response.json()) as { messages?: Array<{ id?: string }> };
       const ids = (listData.messages ?? [])
         .map((item) => item.id)
         .filter((id): id is string => Boolean(id));
-      for (const id of ids) {
-        const detail = await fetchGmailMessage(session, id);
-        session = detail.session;
-        refreshed = refreshed || detail.refreshed;
+      const details = await Promise.all(ids.map((id) => fetchGmailMessage(session, id)));
+      for (const detail of details) {
+        if (detail.refreshed) {
+          session = detail.session;
+          refreshed = true;
+        }
         if (detail.message) emails.push(detail.message);
       }
     }
-  } catch {
-    // Gmail is optional context for the agent.
   }
 
   return {

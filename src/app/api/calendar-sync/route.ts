@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { normalizeCalendarUrl } from "@/lib/ics";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { assertPublicHttpUrl } from "@/lib/safe-url";
 
 export const runtime = "nodejs";
@@ -7,6 +8,9 @@ export const runtime = "nodejs";
 const MAX_BYTES = 2_000_000;
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "calendar-sync", 20, 60_000);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   try {
     const body = (await request.json()) as { url?: string };
     const normalized = normalizeCalendarUrl(body.url ?? "");

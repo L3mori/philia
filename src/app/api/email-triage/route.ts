@@ -1,21 +1,24 @@
 import { createGateway, generateText, Output } from "ai";
-import { getVercelOidcToken } from "@vercel/oidc";
-import { Client } from "eve/client";
 import { NextResponse } from "next/server";
 import { emailTriageOutputSchema, type EmailTriageOutput } from "@/lib/email-triage-schema";
 import { localEmailTriage } from "@/lib/email-triage";
-import type { EmailTriageResult, Lang, MentorId } from "@/lib/types";
+import { rateLimit, readJsonBody, tooManyRequests } from "@/lib/rate-limit";
+import { resolveRequestMentorId } from "@/lib/request-ids";
+import type { EmailTriageResult, Lang } from "@/lib/types";
 import { uid } from "@/lib/dates";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 20;
 
 const TRIAGE_MODEL_ID = "google/gemini-2.5-flash-lite";
+const MAX_BODY_BYTES = 80_000;
 
 interface TriageRequest {
   raw?: string;
   lang?: Lang;
-  mentorId?: MentorId;
+  mentorId?: string;
+  philosopherId?: string;
+  currentId?: string;
   name?: string;
 }
 
@@ -39,50 +42,12 @@ function gatewayApiKey(): string | undefined {
   return apiKey ? apiKey : undefined;
 }
 
-function eveClient(baseUrl: string): Client {
-  return process.env.VERCEL
-    ? new Client({
-        baseUrl,
-        auth: { vercelOidc: { token: async () => await getVercelOidcToken() } },
-        redirect: "manual",
-      })
-    : new Client({ baseUrl, redirect: "manual" });
-}
-
-function triagePrompt(payload: Required<TriageRequest>): string {
-  return [
-    `Language: ${payload.lang}`,
-    `Mentor: ${payload.mentorId}`,
-    `Name: ${payload.name || ""}`,
-    "Triage the following emails. Use parse_mailbox first. Return structured results.",
-    "",
-    payload.raw,
-  ].join("\n");
-}
-
-async function runEveTriage(request: Request, payload: Required<TriageRequest>): Promise<EmailTriageResult[] | null> {
-  const origin = new URL(request.url).origin;
-  const prompt = triagePrompt(payload);
-
-  for (const baseUrl of [`${origin}/eve/email-triage`, origin]) {
-    try {
-      const client = eveClient(baseUrl);
-      const { delivery } = await client.sessions.create({
-        message: prompt,
-        outputSchema: emailTriageOutputSchema,
-      });
-      const result = await delivery.result();
-      if (result.status === "completed" && result.data?.emails?.length) {
-        return withIds(result.data.emails);
-      }
-    } catch {
-      // Try the next mount path, then fall back to Gateway or local triage.
-    }
-  }
-  return null;
-}
-
-async function runGatewayTriage(payload: Required<TriageRequest>): Promise<EmailTriageResult[] | null> {
+async function runGatewayTriage(payload: {
+  raw: string;
+  lang: Lang;
+  mentorId: string;
+  name: string;
+}): Promise<EmailTriageResult[] | null> {
   const apiKey = gatewayApiKey();
   if (!apiKey) return null;
 
@@ -94,11 +59,18 @@ async function runGatewayTriage(payload: Required<TriageRequest>): Promise<Email
       prompt: [
         "You triage emails for a student. Never invent facts that are not in the emails.",
         "Classify each email as urgent, studies, personal, or noise.",
-        "Write the summary in the requested language. Leave suggestedReply empty for noise.",
+        "Write the summary, nextStep, suggestedReply, and maxim in the requested language.",
+        "Leave suggestedReply empty for noise.",
         "Suggest a calendar event only when a date, exam, appointment, or deadline is clearly present.",
+        "Keep the maxim short and in the spirit of the requested current. Do not invent a word-for-word quotation.",
+        `Language: ${payload.lang}`,
+        `Current: ${payload.mentorId}`,
+        `Name: ${payload.name || ""}`,
         "",
-        triagePrompt(payload),
+        payload.raw,
       ].join("\n"),
+      temperature: 0.3,
+      timeout: 8000,
     });
     if (output?.emails?.length) {
       return withIds(output.emails);
@@ -110,39 +82,36 @@ async function runGatewayTriage(payload: Required<TriageRequest>): Promise<Email
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "email-triage", 12, 60_000);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSec);
+
   try {
-    const body = (await request.json()) as TriageRequest;
-    const raw = (body.raw ?? "").trim();
+    const body = await readJsonBody<TriageRequest>(request, MAX_BODY_BYTES);
+    if (!body) {
+      return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
+    }
+    const raw = (body.raw ?? "").trim().slice(0, 24_000);
     const lang: Lang = body.lang === "en" ? "en" : "fr";
-    const mentorId: MentorId = body.mentorId ?? "stoic";
-    const name = body.name ?? "";
+    const mentorId = resolveRequestMentorId(body as Record<string, unknown>);
+    const name = (body.name ?? "").slice(0, 80);
     if (!raw) {
       return NextResponse.json({ ok: false, error: "empty" }, { status: 400 });
     }
 
-    const payload = { raw, lang, mentorId, name };
-
-    try {
-      const eveResults = await runEveTriage(request, payload);
-      if (eveResults?.length) {
-        return NextResponse.json({ ok: true, mode: "eve", results: eveResults });
-      }
-    } catch {
-      // Fall through to Gateway, then the local heuristic.
-    }
-
-    try {
-      const gatewayResults = await runGatewayTriage(payload);
-      if (gatewayResults?.length) {
-        return NextResponse.json({ ok: true, mode: "eve", results: gatewayResults });
-      }
-    } catch {
-      // Fall through to the local heuristic when Eve or the model is unavailable.
+    const gatewayResults = await runGatewayTriage({ raw, lang, mentorId, name });
+    if (gatewayResults?.length) {
+      return NextResponse.json({
+        ok: true,
+        mode: "gateway",
+        mentorId,
+        results: gatewayResults,
+      });
     }
 
     return NextResponse.json({
       ok: true,
       mode: "local",
+      mentorId,
       results: localEmailTriage({ raw, lang, mentorId, name }),
     });
   } catch {

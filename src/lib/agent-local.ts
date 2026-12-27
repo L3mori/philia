@@ -9,6 +9,7 @@ import type {
   Task,
 } from "./types";
 
+
 function lastUserText(messages: Array<{ role: string; text: string }>): string {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     if (messages[i]?.role === "user") return messages[i].text;
@@ -85,7 +86,7 @@ export function localAgentReply(options: {
 
   const wantsPlan = /planif|plan my|journée productive|journee productive|productive day|afternoon|après-midi|apres-midi|organise/.test(lower);
   const wantsRevision = /révision|revision|réviser|reviser|exam|partiel|découpe|decoupe|break my revision|étapes|etapes/.test(lower);
-  const wantsStart = /conseil sage|me lancer|help me start|wise advice|par où commencer|par ou commencer/.test(lower);
+  const wantsStart = /conseil sage|me lancer|help me start|wise advice|par où commencer|par ou commencer|commenc|cinq minutes|5 minutes|five minutes/.test(lower);
   const wantsMail = /email|e-mail|mail|gmail|urgent|courriel/.test(lower);
   const wantsAdd = /ajoute|add a task|add task|nouvelle tâche|nouvelle tache|crée une tâche/.test(lower);
   const wantsComplete = /termin(e|er)|complete|coche|done|fini/.test(lower);
@@ -137,34 +138,87 @@ export function localAgentReply(options: {
       context.tasks.find((task) => !task.done && task.revision)?.title ||
       context.tasks.find((task) => !task.done)?.title ||
       (lang === "fr" ? "Réviser 15 minutes sans notes" : "Revise for 15 minutes without notes");
-    actions.push({
-      type: "add_task",
-      title: lang === "fr" ? `Révision · ${first}` : `Revision · ${first}`,
-      priority: "high",
+    const revisionTitle = /^(révision|revision)\b/i.test(first)
+      ? first
+      : lang === "fr"
+        ? `Révision · ${first}`
+        : `Revision · ${first}`;
+    const alreadyHasRevision = context.tasks.some((task) => {
+      if (task.done) return false;
+      const title = task.title.toLowerCase();
+      return (
+        title === revisionTitle.toLowerCase() ||
+        title === first.toLowerCase() ||
+        revisionTitle.toLowerCase().includes(title) ||
+        Boolean(task.revision)
+      );
     });
+    if (!alreadyHasRevision) {
+      actions.push({
+        type: "add_task",
+        title: revisionTitle,
+        priority: "high",
+      });
+    }
     return {
       reply:
         lang === "fr"
-          ? `On découpe sans se noyer. D'abord 10 minutes pour relire, puis 15 minutes de rappel actif sans notes, puis tu notes 3 points flous. J'ajoute la première étape à tes tâches.`
-          : `Let's split this without drowning. First 10 minutes of rereading, then 15 minutes of active recall with no notes, then write down 3 fuzzy points. I am adding the first step to your tasks.`,
+          ? alreadyHasRevision
+            ? `On découpe sans se noyer. D'abord 10 minutes pour relire, puis 15 minutes de rappel actif sans notes, puis tu notes 3 points flous. La première étape est déjà dans tes tâches.`
+            : `On découpe sans se noyer. D'abord 10 minutes pour relire, puis 15 minutes de rappel actif sans notes, puis tu notes 3 points flous. J'ajoute la première étape à tes tâches.`
+          : alreadyHasRevision
+            ? `Let's split this without drowning. First 10 minutes of rereading, then 15 minutes of active recall with no notes, then write down 3 fuzzy points. The first step is already in your tasks.`
+            : `Let's split this without drowning. First 10 minutes of rereading, then 15 minutes of active recall with no notes, then write down 3 fuzzy points. I am adding the first step to your tasks.`,
       actions,
     };
   }
 
   if (wantsStart) {
     const next = context.tasks.find((task) => !task.done);
-    if (next) {
-      actions.push({ type: "add_task", title: lang === "fr" ? `Commencer : ${next.title}` : `Start: ${next.title}` });
-    }
+    const startLines: Record<MentorId, { fr: string; en: string }> = {
+      existentialist: {
+        fr: next
+          ? `Tu peux encore choisir. Ouvre « ${next.title} » et commence, même modestement.`
+          : "Choisis une action qui t'appartient, puis commence 10 minutes.",
+        en: next
+          ? `You can still choose. Open “${next.title}” and begin, even modestly.`
+          : "Choose one action that belongs to you, then start for 10 minutes.",
+      },
+      absurdist: {
+        fr: next
+          ? `Le jour peut être absurde. Souris un peu, puis tiens 10 minutes sur « ${next.title} ».`
+          : "Le chaos peut attendre. Une petite chose, 10 minutes, et c'est déjà un geste.",
+        en: next
+          ? `The day can be absurd. Smile a little, then stay 10 minutes with “${next.title}”.`
+          : "Chaos can wait. One small thing, 10 minutes, and that is already a gesture.",
+      },
+      stoic: {
+        fr: next
+          ? `Reviens à ce qui dépend de toi. Ouvre « ${next.title} » et pose le premier geste.`
+          : "Une action juste, puis la suivante. Commence 10 minutes, sans théâtre.",
+        en: next
+          ? `Return to what depends on you. Open “${next.title}” and make the first gesture.`
+          : "One right action, then the next. Start for 10 minutes, without drama.",
+      },
+      nihilist: {
+        fr: next
+          ? `Rien n'est si grave. Ouvre « ${next.title} » 10 minutes. Le ciel ne tombera pas.`
+          : "Pas de spectacle. Une chose réelle, 10 minutes, et tu avances tranquille.",
+        en: next
+          ? `Nothing is that serious. Open “${next.title}” for 10 minutes. The sky will not fall.`
+          : "No performance. One real thing, 10 minutes, and you move quietly.",
+      },
+      epicurean: {
+        fr: next
+          ? `Rends le début aimable. 10 minutes sur « ${next.title} », puis une vraie petite pause.`
+          : "Choisis peu, commence doucement, puis savoure d'avoir commencé.",
+        en: next
+          ? `Make the start kinder. 10 minutes on “${next.title}”, then a real small pause.`
+          : "Choose little, begin gently, then savour having started.",
+      },
+    };
     return {
-      reply:
-        lang === "fr"
-          ? next
-            ? `Pas besoin d'une journée parfaite. Ouvre « ${next.title} » et tiens 10 minutes. Le reste pourra suivre, sans culpabilité.`
-            : "Choisis une seule chose réelle, petite, et commence 10 minutes. Une journée productive tient souvent à ce premier geste."
-          : next
-            ? `You do not need a perfect day. Open “${next.title}” and stay with it for 10 minutes. The rest can follow, without guilt.`
-            : "Choose one real, small thing and start for 10 minutes. A productive day often hangs on that first gesture.",
+      reply: startLines[mentorId][lang],
       actions,
     };
   }

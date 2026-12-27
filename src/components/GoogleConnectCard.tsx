@@ -94,6 +94,7 @@ export function GoogleConnectCard({
             {t(lang, "privacy")}
           </a>
         </p>
+        {!staticHost && <p className="text-xs leading-relaxed text-muted">{t(lang, "googlePwaHint")}</p>}
       </div>
     );
   }
@@ -121,6 +122,7 @@ export function GoogleConnectCard({
           {t(lang, "privacy")}
         </a>
       </p>
+      {!staticHost && <p className="text-xs leading-relaxed text-muted">{t(lang, "googlePwaHint")}</p>}
     </div>
   );
 }

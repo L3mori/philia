@@ -166,7 +166,9 @@ export function TodayTab({
               onClick={() => onAskPhilosopher(t(lang, "promptWiseStart"), id)}
             >
               <PhilosopherAvatar mentorId={id} size={36} />
-              <span className="text-center text-[10px] font-semibold leading-tight">{MENTORS[id].short[lang]}</span>
+              <span lang={lang} className="current-label max-w-full text-center text-[9px] font-semibold leading-[1.15]">
+                {MENTORS[id].short[lang]}
+              </span>
             </button>
           ))}
         </div>
@@ -183,7 +185,7 @@ export function TodayTab({
         <h2 className="section-label mb-3">{t(lang, "nextEvents")}</h2>
         <ul className="hairline-list">
           {todayEvents.length === 0 && upcoming.length === 0 && (
-            <li className="py-3 text-sm text-muted">{t(lang, "noEvents")}</li>
+            <li className="py-3 text-sm text-muted">{t(lang, "noEventsToday")}</li>
           )}
           {todayEvents.map((event) => (
             <li key={event.id} className="py-3">

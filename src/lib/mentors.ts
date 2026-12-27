@@ -41,14 +41,29 @@ export const LEGACY_MENTOR_MAP: Record<string, MentorId> = {
   seneca: "stoic",
   beauvoir: "existentialist",
   camus: "absurdist",
+  existentialiste: "existentialist",
+  absurdiste: "absurdist",
+  stoicien: "stoic",
+  stoïcien: "stoic",
+  nihiliste: "nihilist",
+  epicurien: "epicurean",
+  épicurien: "epicurean",
 };
 
 export function resolveMentorId(value: unknown): MentorId {
   if (typeof value === "string" && MENTOR_ORDER.includes(value as MentorId)) {
     return value as MentorId;
   }
-  if (typeof value === "string" && LEGACY_MENTOR_MAP[value]) {
-    return LEGACY_MENTOR_MAP[value];
+  if (typeof value === "string") {
+    const folded = value
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "");
+    if (MENTOR_ORDER.includes(folded as MentorId)) return folded as MentorId;
+    if (LEGACY_MENTOR_MAP[value] || LEGACY_MENTOR_MAP[folded]) {
+      return LEGACY_MENTOR_MAP[value] ?? LEGACY_MENTOR_MAP[folded];
+    }
   }
   return "stoic";
 }

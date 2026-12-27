@@ -7,6 +7,7 @@ import { draftPhilosopherReply } from "@/lib/email-reply-client";
 import { mailtoHref } from "@/lib/email-reply";
 import { emailBodyText, extractEmailAddress } from "@/lib/email-qualify";
 import { googleConnectHref, isStaticGoogleHost } from "@/lib/google-client";
+import { acquireSendLock, releaseSendLock } from "@/lib/send-lock";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import {
@@ -115,10 +116,16 @@ export function ReplyComposer({
   }, []);
 
   async function sendNow() {
-    if (!to.trim() || !body.trim()) return;
+    if (!to.trim() || !body.trim() || sending) return;
+    const lockId = scheduled?.id || email?.id || `draft:${to.trim()}:${subject}`;
+    if (!acquireSendLock(lockId)) {
+      onToast(t(lang, "emailSendInFlight"));
+      return;
+    }
     setSending(true);
     if (google.status.connected && google.status.canSend && !staticHost) {
       const result = await google.sendEmail({ to: to.trim(), subject, body });
+      releaseSendLock(lockId);
       setSending(false);
       if (result.ok) {
         onToast(t(lang, "emailSent"));
@@ -132,6 +139,7 @@ export function ReplyComposer({
       onToast(t(lang, "emailSendFailed"));
       return;
     }
+    releaseSendLock(lockId);
     setSending(false);
     if (google.status.connected && !google.status.canSend && !staticHost) {
       onToast(t(lang, "gmailSendHint"));
@@ -245,7 +253,9 @@ export function ReplyComposer({
         </SoftButton>
 
         {scheduleOpen && (
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 space-y-2">
+            <p className="text-sm leading-relaxed text-muted">{t(lang, "scheduleHonesty")}</p>
+            <div className="grid grid-cols-2 gap-2">
             <SoftButton tone="butter" onClick={() => saveSchedule(inOneHour())}>
               {t(lang, "scheduleInHour")}
             </SoftButton>
@@ -271,6 +281,7 @@ export function ReplyComposer({
             >
               {t(lang, "scheduleCustom")}
             </PrimaryButton>
+            </div>
           </div>
         )}
       </div>
