@@ -7,7 +7,7 @@ import { usePhilia } from "@/context/PhiliaContext";
 import { withBasePath } from "@/lib/base-path";
 import { uid } from "@/lib/dates";
 import { emailBucket, whyImportant } from "@/lib/email-qualify";
-import { enhanceTriageWithUserLlm, localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
+import { localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
 import { formatGmailMailbox, googleConnectHref, isStaticGoogleHost } from "@/lib/google-client";
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
@@ -25,7 +25,6 @@ export function EmailsTab({
   onToast,
 }: {
   onToast: (msg: string) => void;
-  onAskPhilosopher?: (prompt: string, mentorId?: MentorId) => void;
 }) {
   const { state, setState } = usePhilia();
   const google = useGoogle();
@@ -68,7 +67,7 @@ export function EmailsTab({
   async function runLocal(mailbox: string): Promise<EmailTriageResult[]> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
     const now = new Date().toISOString();
-    const local = localEmailTriage({
+    return localEmailTriage({
       raw: mailbox,
       lang,
       mentorId: state.mentorId,
@@ -76,17 +75,6 @@ export function EmailsTab({
       now,
       timezone,
     });
-    const enhanced = await enhanceTriageWithUserLlm({
-      raw: mailbox,
-      lang,
-      mentorId: state.mentorId,
-      name: state.name,
-      settings: state.llm,
-      current: local,
-      now,
-      timezone,
-    });
-    return enhanced ?? local;
   }
 
   async function runTriage(mailbox = raw) {

@@ -126,7 +126,7 @@ export function PhiliaApp() {
           onPendingConsumed={() => setPendingPrompt("")}
         />
       )}
-      {tab === "emails" && <EmailsTab onToast={setToast} onAskPhilosopher={askPhilosopher} />}
+      {tab === "emails" && <EmailsTab onToast={setToast} />}
       {tab === "agenda" && <AgendaTab onToast={setToast} />}
 
       {!hideNav && (

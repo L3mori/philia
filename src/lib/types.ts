@@ -116,7 +116,7 @@ export interface LlmSettings {
 }
 
 export type EmailCategory = "urgent" | "studies" | "personal" | "noise";
-export type TriageMode = "eve" | "gateway" | "local";
+export type TriageMode = "gateway" | "local";
 
 export interface SuggestedCalendarEvent {
   title: string;

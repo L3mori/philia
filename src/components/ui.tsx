@@ -53,25 +53,6 @@ export function SoftButton({
   );
 }
 
-export function QuoteText({
-  text,
-  lang,
-}: {
-  text: string;
-  lang: "fr" | "en";
-}) {
-  const pretty = lang === "fr" ? text.replace(/ : /g, "\u00A0: ") : text;
-  return lang === "fr" ? (
-    <>
-      «&nbsp;{pretty}&nbsp;»
-    </>
-  ) : (
-    <>
-      “{pretty}”
-    </>
-  );
-}
-
 export function GoldButton({
   children,
   className = "",

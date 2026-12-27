@@ -20,17 +20,6 @@ if (githubPages && existsSync(apiDir)) {
 
 let status = 1;
 try {
-  if (!githubPages) {
-    const eveBuild = spawnSync("npx", ["eve", "build"], {
-      cwd: resolve(root, "agents/email-triage"),
-      stdio: "inherit",
-      env: process.env,
-      shell: process.platform === "win32",
-    });
-    if ((eveBuild.status ?? 1) !== 0) {
-      process.exit(eveBuild.status ?? 1);
-    }
-  }
   const result = spawnSync("npx", ["next", "build"], {
     stdio: "inherit",
     env: process.env,
