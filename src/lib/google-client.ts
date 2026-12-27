@@ -9,6 +9,7 @@ export interface GoogleStatus {
   email?: string;
   name?: string;
   liveApi: boolean;
+  canSend?: boolean;
 }
 
 export interface GmailInboxMessage {
@@ -62,6 +63,7 @@ export async function fetchGoogleStatus(): Promise<GoogleStatus> {
       email: data.email,
       name: data.name,
       liveApi: true,
+      canSend: Boolean(data.canSend),
     };
   } catch {
     return { configured: false, connected: false, liveApi: false };
@@ -103,6 +105,40 @@ export async function fetchGoogleGmail(): Promise<
     return { ok: true, emails: data.emails };
   } catch {
     return { ok: false, error: "gmail_failed" };
+  }
+}
+
+export async function sendGoogleGmail(payload: {
+  to: string;
+  subject: string;
+  body: string;
+}): Promise<
+  | { ok: true; id: string }
+  | { ok: false; error: string; needsReconnect?: boolean }
+> {
+  try {
+    const response = await fetch(withBasePath("/api/google/gmail/send"), {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = (await response.json()) as {
+      ok?: boolean;
+      id?: string;
+      error?: string;
+      needsReconnect?: boolean;
+    };
+    if (!response.ok || !data.ok) {
+      return {
+        ok: false,
+        error: data.error || "send_failed",
+        needsReconnect: Boolean(data.needsReconnect) || response.status === 403,
+      };
+    }
+    return { ok: true, id: data.id ?? "" };
+  } catch {
+    return { ok: false, error: "send_failed" };
   }
 }
 

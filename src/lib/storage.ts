@@ -1,6 +1,6 @@
 import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
-import type { AppState, ChatMessage, MentorId, Task } from "./types";
+import type { AppState, ChatMessage, MentorId, ScheduledEmail, Task } from "./types";
 
 export const STORAGE_KEY = "philia-v1";
 
@@ -31,6 +31,7 @@ export const DEFAULT_STATE: AppState = {
   installHintSeen: false,
   calendarFeedUrl: "",
   calendarLastSync: "",
+  scheduledEmails: [],
 };
 
 const MENTORS: MentorId[] = [
@@ -61,6 +62,24 @@ function migrateTasks(parsed: Partial<AppState>): Task[] {
     title: item.text,
     done: item.done,
   }));
+}
+
+function migrateScheduled(value: unknown): ScheduledEmail[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is ScheduledEmail => Boolean(item && typeof item === "object" && "id" in item))
+    .map((item) => ({
+      id: String(item.id),
+      to: String(item.to ?? ""),
+      from: String(item.from ?? ""),
+      subject: String(item.subject ?? ""),
+      body: String(item.body ?? ""),
+      philosopherId: MENTORS.includes(item.philosopherId) ? item.philosopherId : "schopenhauer",
+      scheduledAt: String(item.scheduledAt ?? ""),
+      createdAt: String(item.createdAt ?? ""),
+      status: item.status === "due" || item.status === "sent" ? item.status : "scheduled",
+      sourceEmailId: item.sourceEmailId,
+    }));
 }
 
 function migrateChats(parsed: Partial<AppState>, mentorId: MentorId): AppState["chats"] {
@@ -102,6 +121,7 @@ export function loadState(): AppState {
       journals: parsed.journals ?? [],
       chat: parsed.chat ?? [],
       chats: migrateChats(parsed, mentorId),
+      scheduledEmails: migrateScheduled(parsed.scheduledEmails),
     };
   } catch {
     return DEFAULT_STATE;

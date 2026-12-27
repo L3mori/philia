@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { t } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
+import { Icon } from "./icons";
 
 const FOCUS_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
@@ -66,9 +68,11 @@ export function FocusTimer({ lang }: { lang: Lang }) {
       </div>
       <div className="mt-4 flex gap-2">
         <button className="btn btn-primary flex-1" onClick={() => setRunning((value) => !value)}>
+          <Icon icon={running ? Pause : Play} size={18} />
           {running ? t(lang, "pause") : t(lang, "start")}
         </button>
         <button className="btn btn-ghost" onClick={reset}>
+          <Icon icon={RotateCcw} size={18} />
           {t(lang, "resetTimer")}
         </button>
       </div>

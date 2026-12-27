@@ -1,4 +1,4 @@
-const CACHE = "philia-v6";
+const CACHE = "philia-v7";
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "") || "";
 const PRECACHE = [
   `${BASE_PATH}/`,

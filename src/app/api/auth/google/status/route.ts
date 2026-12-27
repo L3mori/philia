@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { applySessionCookie, getLiveSession, isGoogleConfigured } from "@/lib/google-oauth";
+import { applySessionCookie, getLiveSession, isGoogleConfigured, sessionCanSend } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,7 @@ export async function GET(request: Request) {
     connected: true,
     email: live.session.email,
     name: live.session.name,
+    canSend: sessionCanSend(live.session),
   });
   if (live.refreshed) {
     applySessionCookie(response, request, live.session);

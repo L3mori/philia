@@ -14,10 +14,10 @@ const COPY = {
       "Tes tâches, notes, conversations et réglages restent dans le localStorage de ton navigateur. Philia ne les envoie pas vers une base de données.",
     googleTitle: "Connexion Google",
     googleBody:
-      "Si tu connectes Google, les jetons OAuth restent uniquement dans un cookie chiffré HttpOnly nommé philia_google_session, sur ton appareil. L'accès à Gmail et Google Agenda est en lecture seule. Philia n'envoie aucun email et ne modifie pas ton agenda.",
+      "Si tu connectes Google, les jetons OAuth restent uniquement dans un cookie chiffré HttpOnly nommé philia_google_session, sur ton appareil. Gmail et Google Agenda sont lus pour t'aider à trier et répondre. L'envoi Gmail est optionnel : Philia n'envoie un email que si tu touches Envoyer maintenant ou si un envoi programmé arrive à échéance. Philia ne modifie pas ton agenda.",
     aiTitle: "Traitement IA",
     aiBody:
-      "Le tri des emails et les conversations avec les philosophes sont traités de façon transitoire via Vercel AI Gateway, avec le modèle google/gemini-2.5-flash-lite. Philia ne stocke pas ces contenus.",
+      "Le tri des emails, les réponses rédigées par les philosophes et les conversations sont traités de façon transitoire via Vercel AI Gateway, avec le modèle google/gemini-2.5-flash-lite. Philia ne stocke pas ces contenus côté serveur. Les envois programmés restent sur ton appareil.",
     leaveTitle: "Se déconnecter",
     leaveBody:
       "Tu peux te déconnecter à tout moment dans Réglages, ou retirer l'accès depuis https://myaccount.google.com/permissions.",
@@ -31,10 +31,10 @@ const COPY = {
       "Your tasks, notes, conversations, and settings stay in your browser's localStorage. Philia does not send them to a database.",
     googleTitle: "Google connection",
     googleBody:
-      "If you connect Google, OAuth tokens stay only in an encrypted HttpOnly cookie named philia_google_session, on your device. Gmail and Google Calendar access is read-only. Philia never sends email and never edits your calendar.",
+      "If you connect Google, OAuth tokens stay only in an encrypted HttpOnly cookie named philia_google_session, on your device. Gmail and Google Calendar are read to help you sort and reply. Gmail send is optional: Philia sends an email only if you tap Send now, or when a scheduled send is due. Philia never edits your calendar.",
     aiTitle: "AI processing",
     aiBody:
-      "Email triage and philosopher chats are processed transiently through Vercel AI Gateway, using google/gemini-2.5-flash-lite. Philia does not store that content.",
+      "Email triage, philosopher-drafted replies, and chats are processed transiently through Vercel AI Gateway, using google/gemini-2.5-flash-lite. Philia does not store that content on a server. Scheduled sends stay on your device.",
     leaveTitle: "Disconnect anytime",
     leaveBody:
       "You can disconnect anytime in Settings, or remove access at https://myaccount.google.com/permissions.",

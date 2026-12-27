@@ -1,11 +1,14 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { t } from "@/lib/i18n";
+import { useScheduledMail } from "@/lib/use-scheduled-mail";
 import type { MentorId, TabId } from "@/lib/types";
 import { BottomNav } from "./BottomNav";
+import { Icon } from "./icons";
 import { InstallModal } from "./InstallModal";
 import { Onboarding } from "./Onboarding";
 import { SettingsSheet } from "./SettingsSheet";
@@ -35,6 +38,11 @@ export function PhiliaApp() {
   const installOpen =
     installForced ||
     (ready && state.onboarded && !state.installHintSeen && !standalone && !installDismissed);
+
+  useScheduledMail(() => {
+    setToast(t(state.lang, "dueSendPrompt"));
+    setTab("emails");
+  });
 
   useEffect(() => {
     if (!toast) return;
@@ -98,8 +106,8 @@ export function PhiliaApp() {
             <p className="text-[1.35rem] font-semibold leading-none tracking-tight">Philia</p>
             <p className="mt-1 text-xs text-muted">{t(lang, "tagline")}</p>
           </div>
-          <button className="icon-btn text-lg" onClick={() => setSettingsOpen(true)} aria-label={t(lang, "settings")}>
-            ⚙
+          <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t(lang, "settings")}>
+            <Icon icon={Settings} size={20} />
           </button>
         </header>
       )}
@@ -155,7 +163,7 @@ export function PhiliaApp() {
       )}
 
       {toast && (
-        <div className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+68px)] z-40 w-[min(390px,calc(100%-24px))] -translate-x-1/2 rounded-xl bg-[var(--ink)] px-4 py-3 text-sm text-[var(--bg-elev)]">
+        <div className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+68px)] z-40 w-[min(390px,calc(100%-24px))] -translate-x-1/2 rounded-2xl bg-[var(--ink)] px-4 py-3 text-sm text-[var(--bg-elev)] shadow-lg">
           {toast}
         </div>
       )}

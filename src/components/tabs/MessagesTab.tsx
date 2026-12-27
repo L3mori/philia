@@ -11,6 +11,8 @@ import { getClientState } from "@/lib/store";
 import type { ChatMessage, MentorId } from "@/lib/types";
 import { ActionCards } from "../ActionCards";
 import { PhilosopherAvatar } from "../PhilosopherAvatar";
+import { ChevronLeft, Send } from "lucide-react";
+import { Icon } from "../icons";
 import { GhostButton } from "../ui";
 
 export function MessagesTab({
@@ -155,8 +157,8 @@ export function MessagesTab({
   return (
     <div className="fade-in flex min-h-[calc(100dvh-88px)] flex-col px-4 pb-28">
       <div className="mb-3 flex items-center gap-3">
-        <GhostButton className="min-w-11 px-3" onClick={() => onOpenThread(null)}>
-          ←
+        <GhostButton className="min-w-11 px-3" onClick={() => onOpenThread(null)} aria-label={t(lang, "back")}>
+          <Icon icon={ChevronLeft} size={20} />
         </GhostButton>
         <PhilosopherAvatar mentorId={threadId} size={40} />
         <div className="min-w-0">
@@ -215,6 +217,7 @@ export function MessagesTab({
           }}
         />
         <button className="btn btn-primary" disabled={busy} onClick={() => void send(draft, threadId)}>
+          <Icon icon={Send} size={18} />
           {t(lang, "send")}
         </button>
       </div>

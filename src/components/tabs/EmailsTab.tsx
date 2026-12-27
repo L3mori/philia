@@ -1,31 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Inbox, Mail, Sparkles } from "lucide-react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { withBasePath } from "@/lib/base-path";
 import { uid } from "@/lib/dates";
+import { emailBucket, whyImportant } from "@/lib/email-qualify";
 import { enhanceTriageWithUserLlm, localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
-import { formatGmailMailbox, type GmailInboxMessage } from "@/lib/google-client";
+import { formatGmailMailbox, googleConnectHref, isStaticGoogleHost } from "@/lib/google-client";
 import { t } from "@/lib/i18n";
-import type { EmailCategory, EmailTriageResult, MentorId, TriageMode } from "@/lib/types";
+import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
+import { formatScheduleLabel } from "@/lib/schedule";
+import type { EmailTriageResult, MentorId, ScheduledEmail, TriageMode } from "@/lib/types";
 import { GoogleConnectCard } from "../GoogleConnectCard";
+import { Icon } from "../icons";
 import { ManualOptions } from "../ManualOptions";
-import { Card, GhostButton, GoldButton, SectionTitle } from "../ui";
-
-function categoryLabel(lang: "fr" | "en", category: EmailCategory): string {
-  if (category === "urgent") return t(lang, "catUrgent");
-  if (category === "studies") return t(lang, "catStudies");
-  if (category === "personal") return t(lang, "catPersonal");
-  return t(lang, "catNoise");
-}
+import { PhilosopherAvatar } from "../PhilosopherAvatar";
+import { ReplyComposer } from "../ReplyComposer";
+import { Card, GhostButton, PrimaryButton, SectionTitle, SoftButton } from "../ui";
 
 export function EmailsTab({
   onToast,
-  onAskPhilosopher,
 }: {
   onToast: (msg: string) => void;
-  onAskPhilosopher: (prompt: string, mentorId?: MentorId) => void;
+  onAskPhilosopher?: (prompt: string, mentorId?: MentorId) => void;
 }) {
   const { state, setState } = usePhilia();
   const google = useGoogle();
@@ -37,17 +36,30 @@ export function EmailsTab({
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TriageMode | null>(null);
   const [results, setResults] = useState<EmailTriageResult[]>([]);
-  const [inbox, setInbox] = useState<GmailInboxMessage[]>([]);
+  const [showNoise, setShowNoise] = useState(false);
+  const [composerEmail, setComposerEmail] = useState<EmailTriageResult | null>(null);
+  const [composerPhilosopher, setComposerPhilosopher] = useState<MentorId>(state.mentorId);
+  const [editing, setEditing] = useState<ScheduledEmail | null>(null);
+
+  const scheduled = state.scheduledEmails.filter((item) => item.status !== "sent");
+  const attention = useMemo(() => results.filter((item) => emailBucket(item.category) === "attention"), [results]);
+  const waiting = useMemo(() => results.filter((item) => emailBucket(item.category) === "wait"), [results]);
+  const noise = useMemo(() => results.filter((item) => emailBucket(item.category) === "noise"), [results]);
 
   useEffect(() => {
     if (!googleConnected) return;
     let cancelled = false;
     void loadGmail().then((result) => {
-      if (!cancelled && result.ok) setInbox(result.emails);
+      if (cancelled || !result.ok || result.emails.length === 0) return;
+      const mailbox = formatGmailMailbox(result.emails);
+      setRaw(mailbox);
+      void runTriage(mailbox);
     });
     return () => {
       cancelled = true;
     };
+    // Auto-qualify the live inbox once Google is connected.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [googleConnected, loadGmail]);
 
   async function runLocal(mailbox: string): Promise<EmailTriageResult[]> {
@@ -107,6 +119,14 @@ export function EmailsTab({
     setBusy(false);
   }
 
+  async function loadZelia() {
+    const mailbox = sampleTriageMailbox(lang);
+    setRaw(mailbox);
+    setResults([]);
+    setMode(null);
+    await runTriage(mailbox);
+  }
+
   async function triageLatestGmail() {
     setBusy(true);
     const live = await google.loadGmail();
@@ -120,57 +140,244 @@ export function EmailsTab({
       onToast(t(lang, "noGmailMessages"));
       return;
     }
-    setInbox(live.emails);
     const mailbox = formatGmailMailbox(live.emails);
     setRaw(mailbox);
     setBusy(false);
     await runTriage(mailbox);
   }
 
+  function openComposer(item: EmailTriageResult, philosopherId: MentorId) {
+    setEditing(null);
+    setComposerPhilosopher(philosopherId);
+    setComposerEmail(item);
+  }
+
+  function saveSchedule(draft: {
+    to: string;
+    from: string;
+    subject: string;
+    body: string;
+    philosopherId: MentorId;
+    scheduledAt: string;
+    sourceEmailId?: string;
+    existingId?: string;
+  }) {
+    setState((prev) => {
+      const nextItem: ScheduledEmail = {
+        id: draft.existingId ?? uid("send"),
+        to: draft.to,
+        from: draft.from,
+        subject: draft.subject,
+        body: draft.body,
+        philosopherId: draft.philosopherId,
+        scheduledAt: draft.scheduledAt,
+        createdAt: new Date().toISOString(),
+        status: "scheduled",
+        sourceEmailId: draft.sourceEmailId,
+      };
+      const rest = prev.scheduledEmails.filter((item) => item.id !== nextItem.id);
+      return { ...prev, scheduledEmails: [nextItem, ...rest] };
+    });
+  }
+
+  async function sendScheduled(item: ScheduledEmail) {
+    const staticHost = isStaticGoogleHost() || !google.status.liveApi;
+    if (google.status.connected && google.status.canSend && !staticHost) {
+      const result = await google.sendEmail({ to: item.to, subject: item.subject, body: item.body });
+      if (result.ok) {
+        setState((prev) => ({
+          ...prev,
+          scheduledEmails: prev.scheduledEmails.map((entry) =>
+            entry.id === item.id ? { ...entry, status: "sent" } : entry,
+          ),
+        }));
+        onToast(t(lang, "emailSent"));
+        return;
+      }
+      if (result.needsReconnect) {
+        onToast(t(lang, "gmailSendHint"));
+        return;
+      }
+      onToast(t(lang, "emailSendFailed"));
+      return;
+    }
+    if (google.status.connected && !google.status.canSend && !staticHost) {
+      onToast(t(lang, "gmailSendHint"));
+      return;
+    }
+    window.location.href = `mailto:${item.to}?subject=${encodeURIComponent(item.subject)}&body=${encodeURIComponent(item.body)}`;
+  }
+
+  function renderEmailCard(item: EmailTriageResult, tone: "attention" | "wait" | "noise") {
+    return (
+      <Card key={item.id}>
+        <div className="flex items-center gap-2">
+          {tone === "attention" && <span className="priority-dot" />}
+          <span className={`pill ${tone === "attention" ? "pill-attention" : tone === "wait" ? "pill-wait" : "pill-noise"}`}>
+            {tone === "attention"
+              ? t(lang, "needsAttention")
+              : tone === "wait"
+                ? t(lang, "canWait")
+                : t(lang, "noiseIgnore")}
+          </span>
+        </div>
+        <p className="mt-2 font-semibold">{item.subject || t(lang, "emailUntitled")}</p>
+        {item.from && <p className="text-sm text-muted">{item.from}</p>}
+        <p className="mt-2 text-sm leading-relaxed">{item.summary}</p>
+        {tone === "attention" && (
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">{t(lang, "whyImportant")} · </span>
+            {whyImportant(item, lang)}
+          </p>
+        )}
+        {item.deadline && (
+          <p className="mt-2 text-sm text-muted">
+            {t(lang, "deadline")} : {item.deadline}
+          </p>
+        )}
+        {tone !== "noise" && (
+          <div className="mt-3 space-y-2">
+            <PrimaryButton className="w-full" onClick={() => openComposer(item, state.mentorId)}>
+              <Icon icon={Sparkles} size={18} />
+              {t(lang, "replyWithPhilosopher")}
+            </PrimaryButton>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {MENTOR_ORDER.map((id) => (
+                <button
+                  key={id}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--bg-soft)] px-2 py-1 transition active:scale-[0.97]"
+                  onClick={() => openComposer(item, id)}
+                  aria-label={MENTORS[id].short[lang]}
+                >
+                  <PhilosopherAvatar mentorId={id} size={28} />
+                  <span className="pr-1 text-xs font-semibold">{MENTORS[id].short[lang]}</span>
+                </button>
+              ))}
+            </div>
+            {item.suggestedEvent && (
+              <GhostButton
+                className="w-full"
+                onClick={() => {
+                  const event = item.suggestedEvent;
+                  if (!event) return;
+                  setState((prev) => ({
+                    ...prev,
+                    events: [
+                      ...prev.events,
+                      {
+                        id: uid("evt"),
+                        title: event.title,
+                        date: event.date,
+                        time: event.time,
+                        notes: event.notes,
+                        kind: event.kind,
+                      },
+                    ],
+                  }));
+                  onToast(t(lang, "addedToAgenda"));
+                }}
+              >
+                {t(lang, "addToAgenda")}
+              </GhostButton>
+            )}
+          </div>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <div className="fade-in space-y-4 px-4 pb-28">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "emails")}</h1>
-        {mode && <span className="text-xs text-muted">{mode === "eve" ? t(lang, "modeEve") : t(lang, "modeLocal")}</span>}
+      <header className="space-y-1">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[1.85rem] font-semibold tracking-tight">{t(lang, "emails")}</h1>
+          {mode && <span className="text-xs text-muted">{mode === "eve" ? t(lang, "modeEve") : t(lang, "modeLocal")}</span>}
+        </div>
+        <p className="text-sm leading-relaxed text-muted">{t(lang, "inboxLead")}</p>
       </header>
+
+      <Card>
+        <SectionTitle>{t(lang, "scheduledSends")}</SectionTitle>
+        {scheduled.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">{t(lang, "noScheduled")}</p>
+        ) : (
+          <ul className="hairline-list mt-3">
+            {scheduled.map((item) => (
+              <li key={item.id} className="py-3">
+                <div className="flex items-start gap-3">
+                  <PhilosopherAvatar mentorId={item.philosopherId} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{item.subject || t(lang, "emailUntitled")}</p>
+                    <p className="truncate text-sm text-muted">{item.to}</p>
+                    <p className="mt-1 text-sm">{formatScheduleLabel(item.scheduledAt, lang)}</p>
+                    {item.status === "due" && <p className="mt-1 text-sm text-[var(--blush)]">{t(lang, "dueSendPrompt")}</p>}
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <SoftButton tone="sage" className="px-2 text-sm" onClick={() => void sendScheduled(item)}>
+                    {t(lang, "sendNow")}
+                  </SoftButton>
+                  <GhostButton
+                    className="px-2 text-sm"
+                    onClick={() => {
+                      setComposerEmail(null);
+                      setEditing(item);
+                    }}
+                  >
+                    {t(lang, "edit")}
+                  </GhostButton>
+                  <GhostButton
+                    className="px-2 text-sm"
+                    onClick={() => {
+                      setState((prev) => ({
+                        ...prev,
+                        scheduledEmails: prev.scheduledEmails.filter((entry) => entry.id !== item.id),
+                      }));
+                      onToast(t(lang, "scheduledCancelled"));
+                    }}
+                  >
+                    {t(lang, "cancel")}
+                  </GhostButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <Card>
         <GoogleConnectCard lang={lang} onToast={onToast} compact />
         {google.status.connected && (
-          <GoldButton className="mt-3 w-full" disabled={busy} onClick={() => void triageLatestGmail()}>
-            {busy ? t(lang, "triageLatestRunning") : t(lang, "triageLatestEmails")}
-          </GoldButton>
+          <PrimaryButton className="mt-3 w-full" disabled={busy} onClick={() => void triageLatestGmail()}>
+            <Icon icon={Inbox} size={18} />
+            {busy ? t(lang, "triageLatestRunning") : t(lang, "qualifyInbox")}
+          </PrimaryButton>
         )}
-        <GoldButton
-          className="mt-3 w-full"
-          onClick={() => {
-            setRaw(sampleTriageMailbox(lang));
-            setResults([]);
-            setMode(null);
-          }}
-        >
-          {t(lang, "emailLoadTest")}
-        </GoldButton>
-        {raw && (
-          <GhostButton className="mt-3 w-full" disabled={busy} onClick={() => void runTriage()}>
-            {busy ? t(lang, "emailRunning") : t(lang, "triageThis")}
-          </GhostButton>
-        )}
+        <SoftButton tone="lavender" className="mt-3 w-full" disabled={busy} onClick={() => void loadZelia()}>
+          <Icon icon={Mail} size={18} />
+          {busy ? t(lang, "emailRunning") : t(lang, "emailLoadTest")}
+        </SoftButton>
       </Card>
 
-      {google.status.connected && inbox.length > 0 && (
-        <Card>
-          <SectionTitle>{t(lang, "liveGmail")}</SectionTitle>
-          <ul className="hairline-list mt-3">
-            {inbox.map((email) => (
-              <li key={email.id} className="py-3">
-                <p className="font-semibold">{email.subject || t(lang, "emailUntitled")}</p>
-                <p className="text-sm text-muted">{email.from}</p>
-                <p className="mt-1 text-sm leading-relaxed">{email.snippet}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      {attention.length > 0 && (
+        <section className="space-y-3">
+          <SectionTitle>{t(lang, "needsAttention")}</SectionTitle>
+          {attention.map((item) => renderEmailCard(item, "attention"))}
+        </section>
+      )}
+      {waiting.length > 0 && (
+        <section className="space-y-3">
+          <SectionTitle>{t(lang, "canWait")}</SectionTitle>
+          {waiting.map((item) => renderEmailCard(item, "wait"))}
+        </section>
+      )}
+      {noise.length > 0 && (
+        <section className="space-y-3">
+          <button className="quiet-link text-sm" onClick={() => setShowNoise((value) => !value)}>
+            {showNoise ? t(lang, "hideNoise") : t(lang, "showNoise")} · {noise.length}
+          </button>
+          {showNoise && noise.map((item) => renderEmailCard(item, "noise"))}
+        </section>
       )}
 
       <ManualOptions title={t(lang, "pasteManualEmail")}>
@@ -197,85 +404,32 @@ export function EmailsTab({
             e.target.value = "";
           }}
         />
-        <GoldButton className="w-full" disabled={busy} onClick={() => void runTriage()}>
+        <PrimaryButton className="w-full" disabled={busy} onClick={() => void runTriage()}>
           {busy ? t(lang, "emailRunning") : t(lang, "emailRun")}
-        </GoldButton>
+        </PrimaryButton>
       </ManualOptions>
 
-      <div className="space-y-3">
-        {results.map((item) => (
-          <Card key={item.id}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {categoryLabel(lang, item.category)}
-            </p>
-            <p className="mt-1 font-semibold">{item.subject || t(lang, "emailUntitled")}</p>
-            {item.from && <p className="text-sm text-muted">{item.from}</p>}
-            <p className="mt-2 text-sm leading-relaxed">{item.summary}</p>
-            {item.deadline && (
-              <p className="mt-2 text-sm text-muted">
-                {t(lang, "deadline")} : {item.deadline}
-              </p>
-            )}
-            {item.nextStep && (
-              <p className="mt-1 text-sm">
-                {t(lang, "nextStep")} : {item.nextStep}
-              </p>
-            )}
-            <div className="mt-3 flex flex-col gap-2">
-              <GhostButton
-                onClick={() =>
-                  onAskPhilosopher(
-                    lang === "fr"
-                      ? `Aide-moi avec cet email : ${item.subject}. ${item.summary}`
-                      : `Help me with this email: ${item.subject}. ${item.summary}`,
-                  )
-                }
-              >
-                {t(lang, "askPhilosopher")}
-              </GhostButton>
-              {item.suggestedEvent && (
-                <GhostButton
-                  onClick={() => {
-                    const event = item.suggestedEvent;
-                    if (!event) return;
-                    setState((prev) => ({
-                      ...prev,
-                      events: [
-                        ...prev.events,
-                        {
-                          id: uid("evt"),
-                          title: event.title,
-                          date: event.date,
-                          time: event.time,
-                          notes: event.notes,
-                          kind: event.kind,
-                        },
-                      ],
-                    }));
-                    onToast(t(lang, "addedToAgenda"));
-                  }}
-                >
-                  {t(lang, "addToAgenda")}
-                </GhostButton>
-              )}
-              {item.suggestedReply && (
-                <GhostButton
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(item.suggestedReply);
-                      onToast(t(lang, "copied"));
-                    } catch {
-                      onToast(t(lang, "copyFailed"));
-                    }
-                  }}
-                >
-                  {t(lang, "copyReply")}
-                </GhostButton>
-              )}
-            </div>
-          </Card>
-        ))}
-      </div>
+      {(composerEmail || editing) && (
+        <ReplyComposer
+          lang={lang}
+          name={state.name}
+          email={composerEmail}
+          scheduled={editing}
+          defaultPhilosopher={editing?.philosopherId ?? composerPhilosopher}
+          onClose={() => {
+            setComposerEmail(null);
+            setEditing(null);
+          }}
+          onToast={onToast}
+          onSchedule={saveSchedule}
+        />
+      )}
+
+      {google.status.connected && !google.status.canSend && google.status.liveApi && (
+        <a className="btn btn-butter w-full" href={googleConnectHref()}>
+          {t(lang, "authorizeGmailSend")}
+        </a>
+      )}
     </div>
   );
 }

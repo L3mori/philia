@@ -138,6 +138,21 @@ export interface EmailTriageResult {
   maxim: string;
 }
 
+export type ScheduledEmailStatus = "scheduled" | "due" | "sent";
+
+export interface ScheduledEmail {
+  id: string;
+  to: string;
+  from: string;
+  subject: string;
+  body: string;
+  philosopherId: MentorId;
+  scheduledAt: string;
+  createdAt: string;
+  status: ScheduledEmailStatus;
+  sourceEmailId?: string;
+}
+
 export interface AppState {
   onboarded: boolean;
   name: string;
@@ -160,6 +175,7 @@ export interface AppState {
   installHintSeen: boolean;
   calendarFeedUrl: string;
   calendarLastSync: string;
+  scheduledEmails: ScheduledEmail[];
 }
 
 export interface TriageItem {

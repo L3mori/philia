@@ -38,6 +38,21 @@ export function GhostButton({
   );
 }
 
+export function SoftButton({
+  tone = "sage",
+  children,
+  className = "",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  tone?: "sage" | "blush" | "butter" | "lavender";
+}) {
+  return (
+    <button className={`btn btn-${tone} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
 export function QuoteText({
   text,
   lang,
