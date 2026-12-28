@@ -29,6 +29,24 @@ export interface CalendarEvent {
   kind: "event" | "exam" | "deadline";
 }
 
+export interface DayPlanBlock {
+  id: string;
+  start: string;
+  end: string;
+  title: string;
+  taskId?: string;
+  kind: "task" | "event";
+}
+
+export interface DayPlan {
+  date: string;
+  generatedAt: string;
+  source: "local" | "gateway";
+  accepted: boolean;
+  blocks: DayPlanBlock[];
+  unscheduled: string[];
+}
+
 export interface Course {
   id: string;
   name: string;
@@ -179,6 +197,9 @@ export interface AppState {
   calendarFeedUrl: string;
   calendarLastSync: string;
   scheduledEmails: ScheduledEmail[];
+  dayPlan: DayPlan | null;
+  notificationsEnabled: boolean;
+  lastReminderNotice: string;
 }
 
 export interface TriageItem {

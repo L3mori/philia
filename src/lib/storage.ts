@@ -1,5 +1,6 @@
 import { emptyChats } from "./agent-actions";
 import { todayKey } from "./dates";
+import { readStoredDayPlan } from "./day-plan";
 import { MENTOR_ORDER, resolveMentorId } from "./mentors";
 import { isTonality } from "./tonality";
 import type { AppState, ChatMessage, MentorId, ScheduledEmail, Task } from "./types";
@@ -35,6 +36,9 @@ export const DEFAULT_STATE: AppState = {
   calendarFeedUrl: "",
   calendarLastSync: "",
   scheduledEmails: [],
+  dayPlan: null,
+  notificationsEnabled: false,
+  lastReminderNotice: "",
 };
 
 const LEGACY_IDS = ["schopenhauer", "marcus", "seneca", "beauvoir", "camus"] as const;
@@ -131,6 +135,9 @@ export function loadState(): AppState {
       chat: parsed.chat ?? [],
       chats: migrateChats(parsed, mentorId),
       scheduledEmails: migrateScheduled(parsed.scheduledEmails),
+      dayPlan: readStoredDayPlan(parsed.dayPlan, todayKey()),
+      notificationsEnabled: Boolean(parsed.notificationsEnabled),
+      lastReminderNotice: typeof parsed.lastReminderNotice === "string" ? parsed.lastReminderNotice : "",
     };
   } catch {
     return DEFAULT_STATE;

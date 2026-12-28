@@ -6,6 +6,14 @@ import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { withBasePath } from "@/lib/base-path";
 import { uid } from "@/lib/dates";
+import {
+  createEventFromEmail,
+  createTaskFromEmail,
+  eventFromEmail,
+  findDuplicateEvent,
+  findDuplicateTask,
+  taskFromEmail,
+} from "@/lib/email-capture";
 import { emailBucket, whyImportant } from "@/lib/email-qualify";
 import { localEmailTriage, sampleTriageMailbox } from "@/lib/email-triage";
 import { formatGmailMailbox, googleConnectHref, isStaticGoogleHost } from "@/lib/google-client";
@@ -164,6 +172,53 @@ export function EmailsTab({
     await runTriage(mailbox);
   }
 
+  function addTaskFromEmail(item: EmailTriageResult) {
+    const draft = taskFromEmail(item);
+    if (findDuplicateTask(state.tasks, draft)) {
+      onToast(t(lang, "taskDuplicate"));
+      return;
+    }
+    setState((prev) => ({ ...prev, tasks: [createTaskFromEmail(item), ...prev.tasks] }));
+    onToast(t(lang, "taskCreated"));
+  }
+
+  function addEventFromEmail(item: EmailTriageResult) {
+    const draft = eventFromEmail(item);
+    if (!draft) {
+      onToast(t(lang, "eventNeedsDate"));
+      return;
+    }
+    if (findDuplicateEvent(state.events, draft)) {
+      onToast(t(lang, "eventDuplicate"));
+      return;
+    }
+    const event = createEventFromEmail(item);
+    if (!event) return;
+    setState((prev) => ({ ...prev, events: [...prev.events, event] }));
+    onToast(t(lang, "addedToAgenda"));
+  }
+
+  async function addEventToGoogle(item: EmailTriageResult) {
+    const draft = eventFromEmail(item);
+    if (!draft) {
+      onToast(t(lang, "eventNeedsDate"));
+      return;
+    }
+    if (!google.status.canWriteCalendar) {
+      addEventFromEmail(item);
+      onToast(t(lang, "googleCalendarLocalOnly"));
+      return;
+    }
+    const result = await google.addCalendarEvent(draft);
+    if (!result.ok) {
+      addEventFromEmail(item);
+      onToast(t(lang, "googleCalendarLocalOnly"));
+      return;
+    }
+    addEventFromEmail(item);
+    onToast(t(lang, "googleCalendarAdded"));
+  }
+
   function openComposer(item: EmailTriageResult, philosopherId: MentorId) {
     setEditing(null);
     setComposerPhilosopher(philosopherId);
@@ -299,31 +354,21 @@ export function EmailsTab({
                 </button>
               ))}
             </div>
-            {item.suggestedEvent && (
-              <GhostButton
-                className="w-full"
-                onClick={() => {
-                  const event = item.suggestedEvent;
-                  if (!event) return;
-                  setState((prev) => ({
-                    ...prev,
-                    events: [
-                      ...prev.events,
-                      {
-                        id: uid("evt"),
-                        title: event.title,
-                        date: event.date,
-                        time: event.time,
-                        notes: event.notes,
-                        kind: event.kind,
-                      },
-                    ],
-                  }));
-                  onToast(t(lang, "addedToAgenda"));
-                }}
-              >
-                {t(lang, "addToAgenda")}
+            <div className="grid grid-cols-2 gap-2">
+              <GhostButton className="w-full" onClick={() => addTaskFromEmail(item)}>
+                {t(lang, "createTask")}
               </GhostButton>
+              <GhostButton className="w-full" onClick={() => addEventFromEmail(item)}>
+                {t(lang, "createEvent")}
+              </GhostButton>
+            </div>
+            {google.status.canWriteCalendar && (
+              <GhostButton className="w-full" onClick={() => void addEventToGoogle(item)}>
+                {t(lang, "addToGoogleCalendar")}
+              </GhostButton>
+            )}
+            {!google.status.canWriteCalendar && google.status.connected && (
+              <p className="text-xs leading-relaxed text-muted">{t(lang, "googleCalendarLocalOnly")}</p>
             )}
           </div>
         )}

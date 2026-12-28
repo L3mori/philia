@@ -37,6 +37,14 @@ export function sessionCanSend(session: GoogleSession): boolean {
   return scopes.includes(GMAIL_SEND_SCOPE) || scopes.includes(GMAIL_COMPOSE_SCOPE);
 }
 
+export function sessionCanWriteCalendar(session: GoogleSession): boolean {
+  const scopes = (session.scopes ?? "").split(/\s+/).filter(Boolean);
+  return (
+    scopes.includes("https://www.googleapis.com/auth/calendar") ||
+    scopes.includes("https://www.googleapis.com/auth/calendar.events")
+  );
+}
+
 export interface GoogleEmailMessage {
   id: string;
   from: string;

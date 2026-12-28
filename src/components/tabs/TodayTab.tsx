@@ -8,8 +8,10 @@ import { daysUntil, formatLongDate, formatShortDate, todayKey, uid } from "@/lib
 import { t } from "@/lib/i18n";
 import { MENTOR_ORDER, MENTORS } from "@/lib/mentors";
 import type { MentorId, TaskPriority } from "@/lib/types";
+import { DayPlanPanel } from "../DayPlanPanel";
 import { FocusTimer } from "../FocusTimer";
 import { GoogleConnectCard } from "../GoogleConnectCard";
+import { RemindersPanel } from "../RemindersPanel";
 import { Icon } from "../icons";
 import { PhilosopherAvatar } from "../PhilosopherAvatar";
 
@@ -86,6 +88,10 @@ export function TodayTab({
         <GoogleConnectCard lang={lang} onToast={onToast} row />
       </header>
 
+      <DayPlanPanel onToast={onToast} />
+
+      <RemindersPanel onToast={onToast} />
+
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="section-label">{t(lang, "prioritiesToday")}</h2>
@@ -142,9 +148,13 @@ export function TodayTab({
               </button>
               <div className="min-w-0 flex-1">
                 <p className={`leading-snug ${task.done ? "text-muted line-through" : ""}`}>{task.title}</p>
-                {(task.revision || task.priority === "high") && (
+                {(task.revision || task.priority === "high" || task.due) && (
                   <p className="text-xs text-muted">
-                    {[task.revision ? t(lang, "revisionTag") : "", task.priority === "high" ? t(lang, "priorityHigh") : ""]
+                    {[
+                      task.revision ? t(lang, "revisionTag") : "",
+                      task.priority === "high" ? t(lang, "priorityHigh") : "",
+                      task.due ? `${t(lang, "deadline")} ${task.due}` : "",
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>

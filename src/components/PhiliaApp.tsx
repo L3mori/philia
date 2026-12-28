@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useGoogle } from "@/context/GoogleContext";
 import { usePhilia } from "@/context/PhiliaContext";
 import { t } from "@/lib/i18n";
+import { useReminderNotices } from "@/lib/use-reminder-notices";
 import { useScheduledMail } from "@/lib/use-scheduled-mail";
 import type { MentorId, TabId } from "@/lib/types";
 import { BottomNav } from "./BottomNav";
@@ -43,6 +44,7 @@ export function PhiliaApp() {
     setToast(t(state.lang, "dueSendPrompt"));
     setTab("emails");
   });
+  useReminderNotices();
 
   useEffect(() => {
     if (!toast) return;

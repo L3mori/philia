@@ -11,6 +11,7 @@ import {
 } from "react";
 import { usePhilia } from "@/context/PhiliaContext";
 import {
+  createGoogleCalendarEvent,
   disconnectGoogle,
   fetchGoogleCalendar,
   fetchGoogleGmail,
@@ -33,6 +34,12 @@ interface GoogleContextValue {
     body: string;
   }) => Promise<{ ok: true; id: string } | { ok: false; error: string; needsReconnect?: boolean }>;
   disconnect: () => Promise<boolean>;
+  addCalendarEvent: (payload: {
+    title: string;
+    date: string;
+    time: string;
+    notes: string;
+  }) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 const GoogleContext = createContext<GoogleContextValue | null>(null);
@@ -120,6 +127,13 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const addCalendarEvent = useCallback(
+    async (payload: { title: string; date: string; time: string; notes: string }) => {
+      return createGoogleCalendarEvent(payload);
+    },
+    [],
+  );
+
   const disconnect = useCallback(async () => {
     const ok = await disconnectGoogle();
     if (ok) {
@@ -129,6 +143,7 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
         email: undefined,
         name: undefined,
         canSend: false,
+        canWriteCalendar: false,
       }));
       patch({ calendarLastSync: "" });
     }
@@ -136,8 +151,8 @@ export function GoogleProvider({ children }: { children: ReactNode }) {
   }, [patch]);
 
   const value = useMemo(
-    () => ({ ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect }),
-    [ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect],
+    () => ({ ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect, addCalendarEvent }),
+    [ready, status, refreshStatus, syncCalendar, loadGmail, sendEmail, disconnect, addCalendarEvent],
   );
 
   return <GoogleContext.Provider value={value}>{children}</GoogleContext.Provider>;
