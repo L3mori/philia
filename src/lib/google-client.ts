@@ -10,6 +10,7 @@ export interface GoogleStatus {
   name?: string;
   liveApi: boolean;
   canSend?: boolean;
+  canWriteCalendar?: boolean;
 }
 
 export interface GmailInboxMessage {
@@ -64,6 +65,7 @@ export async function fetchGoogleStatus(): Promise<GoogleStatus> {
       name: data.name,
       liveApi: true,
       canSend: Boolean(data.canSend),
+      canWriteCalendar: Boolean(data.canWriteCalendar),
     };
   } catch {
     return { configured: false, connected: false, liveApi: false };
@@ -139,6 +141,27 @@ export async function sendGoogleGmail(payload: {
     return { ok: true, id: data.id ?? "" };
   } catch {
     return { ok: false, error: "send_failed" };
+  }
+}
+
+export async function createGoogleCalendarEvent(payload: {
+  title: string;
+  date: string;
+  time: string;
+  notes: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const response = await fetch(withBasePath("/api/google/calendar"), {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = (await response.json()) as { ok?: boolean; error?: string };
+    if (!response.ok || !data.ok) return { ok: false, error: data.error || "calendar_write_failed" };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "calendar_write_failed" };
   }
 }
 
