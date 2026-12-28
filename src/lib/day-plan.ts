@@ -168,24 +168,30 @@ export function sanitizeDayPlan(options: {
       const otherEnd = timeToMinutes(other.end) ?? 0;
       return overlaps(start, end, otherStart, otherEnd);
     })) continue;
-    const task = options.tasks.find((entry) => !entry.done && (entry.id === block.taskId || entry.title === title));
+    const openTasks = options.tasks.filter((entry) => !entry.done && entry.title.trim());
+    const task =
+      openTasks.find((entry) => entry.id === block.taskId && !used.has(entry.id)) ??
+      openTasks.find((entry) => entry.title === title && !used.has(entry.id));
+    if (!task) continue;
     taskBlocks.push({
       id: typeof block.id === "string" && block.id ? block.id : uid("plan"),
       start: minutesToTime(start),
       end: minutesToTime(end),
-      title: task?.title ?? title,
-      taskId: task?.id,
+      title: task.title,
+      taskId: task.id,
       kind: "task",
     });
-    if (task) used.add(task.id);
+    used.add(task.id);
   }
 
-  if (taskBlocks.length === 0 && options.fallback.blocks.some((block) => block.kind === "task")) {
+  const openCount = options.tasks.filter((task) => !task.done && task.title.trim()).length;
+  const localScheduled = options.fallback.blocks.filter((block) => block.kind === "task").length;
+  if (openCount > 0 && (taskBlocks.length === 0 || taskBlocks.length < localScheduled)) {
     return options.fallback;
   }
 
   const unscheduled = options.tasks
-    .filter((task) => !task.done && !used.has(task.id))
+    .filter((task) => !task.done && task.title.trim() && !used.has(task.id))
     .map((task) => task.title);
 
   return {
