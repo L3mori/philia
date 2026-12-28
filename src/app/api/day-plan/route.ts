@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       abortSignal: AbortSignal.timeout(8000),
       output: Output.object({ schema: dayPlanOutputSchema }),
       system:
-        "You schedule one realistic day. Place open tasks into free time between calendar events. Prioritize overdue tasks, tasks due today, then high priority. Do not overlap events. Use 24h HH:MM times between 08:00 and 20:00. Keep blocks at least 20 minutes. Return only the structured plan.",
+        "You schedule one realistic day. Place only the provided open tasks into free time between calendar events. Never invent tasks, meetings, or preparation blocks. Use each task title exactly and include its taskId. Do not repeat a task. Prioritize overdue tasks, tasks due today, then high priority. Do not overlap events. Use 24h HH:MM times between 08:00 and 20:00. Keep blocks at least 20 minutes. Return only the structured plan.",
       prompt: JSON.stringify({
         lang,
         today: local.date,
